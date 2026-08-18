@@ -1,6 +1,7 @@
 package io.coderf.arklab.templates.fragment
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -17,6 +18,8 @@ import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
+import io.coderf.arklab.templates.common.SourceLanguage
+import io.coderf.arklab.templates.common.sourceLanguageParameter
 import java.io.File
 
 val baseFragmentTemplate
@@ -41,11 +44,13 @@ val baseFragmentTemplate
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { "fragment_${classToResource(fragmentClass.value.removeSuffix("Fragment"))}" }
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(fragmentClass),
             TextFieldWidget(layoutName),
             PackageNameWidget(packageName),
+            EnumWidget(language),
         )
 
         recipe = { data: TemplateData ->
@@ -54,6 +59,7 @@ val baseFragmentTemplate
                 fragmentClass = fragmentClass.value,
                 layoutName = layoutName.value,
                 packageName = packageName.value,
+                language = language.value,
             )
         }
     }
@@ -63,6 +69,7 @@ fun RecipeExecutor.baseFragmentRecipe(
     fragmentClass: String,
     layoutName: String,
     packageName: String,
+    language: SourceLanguage,
 ) {
     val ctx = ModuleContext(moduleData, packageName)
     val feature = Naming.featureFromFragment(fragmentClass)
@@ -70,17 +77,76 @@ fun RecipeExecutor.baseFragmentRecipe(
     val bindingClass = Naming.layoutToBindingClass(layoutName)
     val fragmentPackage = ctx.pkg("fragment")
     val viewModelPackage = ctx.pkg("viewmodel")
-    val header = FileHeader.java()
+    val ext = if (language == SourceLanguage.KOTLIN) "kt" else "java"
 
     createDirectory(ctx.dir("fragment"))
     createDirectory(ctx.dir("viewmodel"))
 
-    val fragmentFile = File(ctx.dir("fragment"), "$fragmentClass.java")
-    val viewModelFile = File(ctx.dir("viewmodel"), "$viewModelClass.java")
+    val fragmentFile = File(ctx.dir("fragment"), "$fragmentClass.$ext")
+    val viewModelFile = File(ctx.dir("viewmodel"), "$viewModelClass.$ext")
     val layoutFile = File(ctx.resOut, "layout${File.separator}$layoutName.xml")
 
-    save(
-        """
+    if (language == SourceLanguage.KOTLIN) {
+        save(
+            """
+package $fragmentPackage
+
+import android.os.Bundle
+import dagger.hilt.android.AndroidEntryPoint
+import ${ctx.appPackage}.R
+import ${ctx.appPackage}.databinding.$bindingClass
+import $viewModelPackage.$viewModelClass
+import io.coderf.arklab.common.base.BaseFragment
+
+${FileHeader.kotlin()}
+@AndroidEntryPoint
+class $fragmentClass : BaseFragment<$viewModelClass, $bindingClass>() {
+
+    companion object {
+        @JvmStatic
+        fun newInstance(): $fragmentClass {
+            val args = Bundle()
+            return $fragmentClass().apply { arguments = args }
+        }
+    }
+
+    override fun getLayoutId(): Int = R.layout.$layoutName
+
+    override fun initView(savedInstanceState: Bundle?) {
+    }
+
+    override fun initData(bundle: Bundle?) {
+    }
+}
+""".trimIndent() + "\n",
+            fragmentFile,
+        )
+
+        save(
+            """
+package $viewModelPackage
+
+import android.app.Application
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.coderf.arklab.common.base.BaseRepository
+import io.coderf.arklab.common.base.BaseView
+import io.coderf.arklab.common.base.BaseViewModel
+import javax.inject.Inject
+
+${FileHeader.kotlin()}
+@HiltViewModel
+class $viewModelClass @Inject constructor(application: Application) :
+    BaseViewModel<BaseRepository<BaseView>, BaseView>() {
+
+    override fun createRepository(): BaseRepository<BaseView>? = null
+}
+""".trimIndent() + "\n",
+            viewModelFile,
+        )
+    } else {
+        val header = FileHeader.java()
+        save(
+            """
 package $fragmentPackage;
 
 import android.os.Bundle;
@@ -116,11 +182,11 @@ public class $fragmentClass extends BaseFragment<$viewModelClass, $bindingClass>
     }
 }
 """.trimIndent() + "\n",
-        fragmentFile,
-    )
+            fragmentFile,
+        )
 
-    save(
-        """
+        save(
+            """
 package $viewModelPackage;
 
 import android.app.Application;
@@ -149,8 +215,9 @@ public class $viewModelClass extends BaseViewModel<BaseRepository<BaseView>, Bas
     }
 }
 """.trimIndent() + "\n",
-        viewModelFile,
-    )
+            viewModelFile,
+        )
+    }
 
     save(
         """

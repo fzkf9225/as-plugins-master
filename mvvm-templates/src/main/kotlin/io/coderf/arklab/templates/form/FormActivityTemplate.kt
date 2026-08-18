@@ -1,6 +1,7 @@
 package io.coderf.arklab.templates.form
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -16,7 +17,9 @@ import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
+import io.coderf.arklab.templates.common.SourceLanguage
 import io.coderf.arklab.templates.common.registerActivity
+import io.coderf.arklab.templates.common.sourceLanguageParameter
 import java.io.File
 
 val formActivityTemplate
@@ -46,12 +49,14 @@ val formActivityTemplate
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { Naming.featureFromActivity(activityClass.value) }
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(activityClass),
             TextFieldWidget(layoutName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
+            EnumWidget(language),
         )
 
         recipe = { data: TemplateData ->
@@ -61,6 +66,7 @@ val formActivityTemplate
                 layoutName = layoutName.value,
                 activityTitle = activityTitle.value,
                 packageName = packageName.value,
+                language = language.value,
             )
         }
     }
@@ -71,6 +77,7 @@ fun com.android.tools.idea.wizard.template.RecipeExecutor.formActivityRecipe(
     layoutName: String,
     activityTitle: String,
     packageName: String,
+    language: SourceLanguage,
 ) {
     val ctx = ModuleContext(moduleData, packageName)
     val feature = Naming.featureFromActivity(activityClass)
@@ -80,19 +87,87 @@ fun com.android.tools.idea.wizard.template.RecipeExecutor.formActivityRecipe(
     val activityPackage = ctx.pkg("activity")
     val viewModelPackage = ctx.pkg("viewmodel")
     val repositoryPackage = ctx.pkg("repository")
-    val header = FileHeader.java()
+    val ext = if (language == SourceLanguage.KOTLIN) "kt" else "java"
 
     createDirectory(ctx.dir("activity"))
     createDirectory(ctx.dir("viewmodel"))
     createDirectory(ctx.dir("repository"))
 
-    val activityFile = File(ctx.dir("activity"), "$activityClass.java")
-    val viewModelFile = File(ctx.dir("viewmodel"), "$viewModelClass.java")
-    val repositoryFile = File(ctx.dir("repository"), "$repositoryClass.java")
+    val activityFile = File(ctx.dir("activity"), "$activityClass.$ext")
+    val viewModelFile = File(ctx.dir("viewmodel"), "$viewModelClass.$ext")
+    val repositoryFile = File(ctx.dir("repository"), "$repositoryClass.$ext")
     val layoutFile = File(ctx.resOut, "layout${File.separator}$layoutName.xml")
 
-    save(
-        """
+    if (language == SourceLanguage.KOTLIN) {
+        save(
+            """
+package $activityPackage
+
+import android.os.Bundle
+import dagger.hilt.android.AndroidEntryPoint
+import ${ctx.appPackage}.R
+import ${ctx.appPackage}.databinding.$bindingClass
+import $viewModelPackage.$viewModelClass
+import io.coderf.arklab.common.base.BaseActivity
+
+${FileHeader.kotlin()}
+@AndroidEntryPoint
+class $activityClass : BaseActivity<$viewModelClass, $bindingClass>() {
+
+    override fun getLayoutId(): Int = R.layout.$layoutName
+
+    override fun setTitleBar(): String = "$activityTitle"
+
+    override fun initView(savedInstanceState: Bundle?) {
+        binding.verifySubmit.setOnClickListener {
+        }
+    }
+
+    override fun initData(bundle: Bundle?) {
+    }
+}
+""".trimIndent() + "\n",
+            activityFile,
+        )
+
+        save(
+            """
+package $viewModelPackage
+
+import android.app.Application
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.coderf.arklab.common.base.BaseView
+import io.coderf.arklab.common.base.BaseViewModel
+import $repositoryPackage.$repositoryClass
+import javax.inject.Inject
+
+${FileHeader.kotlin()}
+@HiltViewModel
+class $viewModelClass @Inject constructor(application: Application) :
+    BaseViewModel<$repositoryClass, BaseView>() {
+
+    override fun createRepository(): $repositoryClass = $repositoryClass(baseView)
+}
+""".trimIndent() + "\n",
+            viewModelFile,
+        )
+
+        save(
+            """
+package $repositoryPackage
+
+import io.coderf.arklab.common.base.BaseRepository
+import io.coderf.arklab.common.base.BaseView
+
+${FileHeader.kotlin()}
+class $repositoryClass(baseView: BaseView) : BaseRepository<BaseView>(baseView)
+""".trimIndent() + "\n",
+            repositoryFile,
+        )
+    } else {
+        val header = FileHeader.java()
+        save(
+            """
 package $activityPackage;
 
 import android.os.Bundle;
@@ -128,11 +203,11 @@ public class $activityClass extends BaseActivity<$viewModelClass, $bindingClass>
     }
 }
 """.trimIndent() + "\n",
-        activityFile,
-    )
+            activityFile,
+        )
 
-    save(
-        """
+        save(
+            """
 package $viewModelPackage;
 
 import android.app.Application;
@@ -161,11 +236,11 @@ public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
     }
 }
 """.trimIndent() + "\n",
-        viewModelFile,
-    )
+            viewModelFile,
+        )
 
-    save(
-        """
+        save(
+            """
 package $repositoryPackage;
 
 import io.coderf.arklab.common.base.BaseRepository;
@@ -179,8 +254,9 @@ public class $repositoryClass extends BaseRepository<BaseView> {
     }
 }
 """.trimIndent() + "\n",
-        repositoryFile,
-    )
+            repositoryFile,
+        )
+    }
 
     save(
         """

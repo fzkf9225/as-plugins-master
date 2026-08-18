@@ -4,6 +4,7 @@ import com.android.tools.idea.wizard.template.RecipeExecutor
 import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
+import io.coderf.arklab.templates.common.SourceLanguage
 import io.coderf.arklab.templates.common.registerActivity
 import java.io.File
 
@@ -28,9 +29,11 @@ fun RecipeExecutor.generatePagingStack(
     flow: Boolean,
     includeActivity: Boolean,
     activityTitle: String,
+    language: SourceLanguage,
 ) {
     val header = FileHeader.java()
     val ktHeader = FileHeader.kotlin()
+    val ext = if (language == SourceLanguage.KOTLIN) "kt" else "java"
     val fragmentPackage = ctx.pkg("fragment")
     val activityPackage = ctx.pkg("activity")
     val viewModelPackage = ctx.pkg("viewmodel")
@@ -46,7 +49,7 @@ fun RecipeExecutor.generatePagingStack(
     createDirectory(File(ctx.resOut, "layout"))
     createDirectory(File(ctx.resOut, "navigation"))
 
-    // Bean
+    // Bean (always Java)
     val beanFile = File(ctx.dir("bean"), "${names.beanClass}.java")
     save(
         """
@@ -84,7 +87,7 @@ public class ${names.beanClass} extends BasePagingBean {
         itemLayoutFile,
     )
 
-    // Adapter (Java)
+    // Adapter (always Java)
     val adapterFile = File(ctx.dir("adapter"), "${names.adapterClass}.java")
     save(
         """
@@ -120,25 +123,55 @@ public class ${names.adapterClass} extends BasePagingAdapter<${names.beanClass},
         adapterFile,
     )
 
-    if (flow) {
-        generateFlowRepositoryViewModelFragment(
-            ctx, names, header, ktHeader,
-            fragmentPackage, viewModelPackage, repositoryPackage, adapterPackage, beanPackage,
-        )
+    // Repository + ViewModel + Fragment
+    if (language == SourceLanguage.KOTLIN) {
+        if (flow) {
+            generateFlowPagingKt(ctx, names, ktHeader, fragmentPackage, viewModelPackage, repositoryPackage, adapterPackage, beanPackage)
+        } else {
+            generateLiveDataPagingKt(ctx, names, ktHeader, fragmentPackage, viewModelPackage, repositoryPackage, adapterPackage, beanPackage)
+        }
     } else {
-        generateLiveDataRepositoryViewModelFragment(
-            ctx, names, header,
-            fragmentPackage, viewModelPackage, repositoryPackage, adapterPackage, beanPackage,
-        )
+        generatePagingJava(ctx, names, header, fragmentPackage, viewModelPackage, repositoryPackage, adapterPackage, beanPackage)
     }
 
+    // Activity
     if (includeActivity) {
-        val activityFile = File(ctx.dir("activity"), "${names.activityClass}.java")
+        val activityFile = File(ctx.dir("activity"), "${names.activityClass}.$ext")
         val activityLayoutFile = File(ctx.resOut, "layout${File.separator}${names.activityLayout}.xml")
         val navFile = File(ctx.resOut, "navigation${File.separator}${names.navGraph}.xml")
 
-        save(
-            """
+        if (language == SourceLanguage.KOTLIN) {
+            save(
+                """
+package $activityPackage
+
+import android.os.Bundle
+import dagger.hilt.android.AndroidEntryPoint
+import ${ctx.appPackage}.R
+import ${ctx.appPackage}.databinding.$activityBinding
+import io.coderf.arklab.common.base.BaseActivity
+import io.coderf.arklab.common.viewmodel.EmptyViewModel
+
+$ktHeader
+@AndroidEntryPoint
+class ${names.activityClass} : BaseActivity<EmptyViewModel, $activityBinding>() {
+
+    override fun getLayoutId(): Int = R.layout.${names.activityLayout}
+
+    override fun setTitleBar(): String = "$activityTitle"
+
+    override fun initView(savedInstanceState: Bundle?) {
+    }
+
+    override fun initData(bundle: Bundle?) {
+    }
+}
+""".trimIndent() + "\n",
+                activityFile,
+            )
+        } else {
+            save(
+                """
 package $activityPackage;
 
 import android.os.Bundle;
@@ -172,8 +205,9 @@ public class ${names.activityClass} extends BaseActivity<EmptyViewModel, $activi
     }
 }
 """.trimIndent() + "\n",
-            activityFile,
-        )
+                activityFile,
+            )
+        }
 
         save(
             """
@@ -229,7 +263,9 @@ public class ${names.activityClass} extends BaseActivity<EmptyViewModel, $activi
     open(itemLayoutFile)
 }
 
-private fun RecipeExecutor.generateLiveDataRepositoryViewModelFragment(
+// ── LiveData Java ────────────────────────────────────────────────────────────
+
+private fun RecipeExecutor.generatePagingJava(
     ctx: ModuleContext,
     names: PagingNames,
     header: String,
@@ -349,10 +385,122 @@ public class ${names.fragmentClass} extends BaseSmartPagingFragment<${names.view
     open(fragmentFile)
 }
 
-private fun RecipeExecutor.generateFlowRepositoryViewModelFragment(
+// ── LiveData Kotlin ──────────────────────────────────────────────────────────
+
+private fun RecipeExecutor.generateLiveDataPagingKt(
     ctx: ModuleContext,
     names: PagingNames,
-    header: String,
+    ktHeader: String,
+    fragmentPackage: String,
+    viewModelPackage: String,
+    repositoryPackage: String,
+    adapterPackage: String,
+    beanPackage: String,
+) {
+    val repositoryFile = File(ctx.dir("repository"), "${names.repositoryClass}.kt")
+    save(
+        """
+package $repositoryPackage
+
+import io.coderf.arklab.common.base.BaseView
+import io.coderf.arklab.common.repository.PagingRepositoryImpl
+import ${ctx.appPackage}.api.ApiServiceHelper
+import $beanPackage.${names.beanClass}
+import io.reactivex.rxjava3.core.Observable
+
+$ktHeader
+class ${names.repositoryClass}(
+    baseView: BaseView,
+    apiService: ApiServiceHelper
+) : PagingRepositoryImpl<ApiServiceHelper, ${names.beanClass}, BaseView>(baseView, apiService) {
+
+    override fun requestPaging(
+        currentPage: Int,
+        pageSize: Int
+    ): Observable<List<${names.beanClass}>> {
+        return Observable.just(emptyList())
+    }
+}
+""".trimIndent() + "\n",
+        repositoryFile,
+    )
+
+    val viewModelFile = File(ctx.dir("viewmodel"), "${names.viewModelClass}.kt")
+    save(
+        """
+package $viewModelPackage
+
+import android.app.Application
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.coderf.arklab.common.api.RepositoryFactory
+import io.coderf.arklab.common.base.BaseView
+import io.coderf.arklab.common.viewmodel.PagingViewModel
+import ${ctx.appPackage}.api.ApiServiceHelper
+import $beanPackage.${names.beanClass}
+import $repositoryPackage.${names.repositoryClass}
+import javax.inject.Inject
+
+$ktHeader
+@HiltViewModel
+class ${names.viewModelClass} @Inject constructor(application: Application) :
+    PagingViewModel<${names.repositoryClass}, ${names.beanClass}, BaseView>(application) {
+
+    @Inject
+    lateinit var apiServiceHelper: ApiServiceHelper
+
+    override fun createRepository(): ${names.repositoryClass} {
+        return RepositoryFactory.create(
+            ${names.repositoryClass}::class.java,
+            baseView,
+            apiServiceHelper
+        )
+    }
+}
+""".trimIndent() + "\n",
+        viewModelFile,
+    )
+
+    val fragmentFile = File(ctx.dir("fragment"), "${names.fragmentClass}.kt")
+    save(
+        """
+package $fragmentPackage
+
+import android.os.Bundle
+import dagger.hilt.android.AndroidEntryPoint
+import io.coderf.arklab.common.base.BasePagingAdapter
+import io.coderf.arklab.common.base.BaseSmartPagingFragment
+import io.coderf.arklab.common.databinding.BaseSmartPagingBinding
+import $adapterPackage.${names.adapterClass}
+import $beanPackage.${names.beanClass}
+import $viewModelPackage.${names.viewModelClass}
+
+$ktHeader
+@AndroidEntryPoint
+class ${names.fragmentClass} :
+    BaseSmartPagingFragment<${names.viewModelClass}, BaseSmartPagingBinding, ${names.beanClass}>() {
+
+    override fun getRecyclerAdapter(): BasePagingAdapter<${names.beanClass}, *> = ${names.adapterClass}()
+
+    override fun initData(bundle: Bundle?) {
+        super.initData(bundle)
+        mViewModel.getItems().observe(this, observer)
+        onRefresh(binding.smartFreshLayout)
+    }
+}
+""".trimIndent() + "\n",
+        fragmentFile,
+    )
+
+    open(repositoryFile)
+    open(viewModelFile)
+    open(fragmentFile)
+}
+
+// ── Flow Kotlin ──────────────────────────────────────────────────────────────
+
+private fun RecipeExecutor.generateFlowPagingKt(
+    ctx: ModuleContext,
+    names: PagingNames,
     ktHeader: String,
     fragmentPackage: String,
     viewModelPackage: String,

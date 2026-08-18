@@ -1,6 +1,7 @@
 package io.coderf.arklab.templates.recyclerview
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -13,6 +14,7 @@ import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.ModuleContext
+import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val recyclerViewFragmentTemplate
     get() = template {
@@ -29,8 +31,13 @@ val recyclerViewFragmentTemplate
             default = "Blank"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
-        widgets(TextFieldWidget(featureName), PackageNameWidget(packageName))
+        widgets(
+            TextFieldWidget(featureName),
+            PackageNameWidget(packageName),
+            EnumWidget(language),
+        )
 
         recipe = { data: TemplateData ->
             generateRecyclerViewStack(
@@ -38,6 +45,7 @@ val recyclerViewFragmentTemplate
                 names = RecyclerNames(featureName.value),
                 includeActivity = false,
                 activityTitle = featureName.value,
+                language = language.value,
             )
         }
     }
@@ -63,11 +71,13 @@ val recyclerViewActivityTemplate
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { featureName.value }
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
+            EnumWidget(language)
         )
 
         recipe = { data: TemplateData ->
@@ -76,6 +86,7 @@ val recyclerViewActivityTemplate
                 names = RecyclerNames(featureName.value),
                 includeActivity = true,
                 activityTitle = activityTitle.value,
+                language = language.value,
             )
         }
     }

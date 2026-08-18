@@ -1,6 +1,7 @@
 package io.coderf.arklab.templates.paging
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -13,6 +14,7 @@ import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.ModuleContext
+import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val smartPagingFragmentTemplate
     get() = template {
@@ -30,8 +32,13 @@ val smartPagingFragmentTemplate
             help = "不含 Fragment 后缀，如 Order → OrderFragment / OrderViewModel ..."
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
-        widgets(TextFieldWidget(featureName), PackageNameWidget(packageName))
+        widgets(
+            TextFieldWidget(featureName),
+            PackageNameWidget(packageName),
+            EnumWidget(language),
+        )
 
         recipe = { data: TemplateData ->
             generatePagingStack(
@@ -40,6 +47,7 @@ val smartPagingFragmentTemplate
                 flow = false,
                 includeActivity = false,
                 activityTitle = featureName.value,
+                language = language.value,
             )
         }
     }
@@ -60,8 +68,13 @@ val smartFlowPagingFragmentTemplate
             help = "不含 Fragment 后缀"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
-        widgets(TextFieldWidget(featureName), PackageNameWidget(packageName))
+        widgets(
+            TextFieldWidget(featureName),
+            PackageNameWidget(packageName),
+            EnumWidget(language)
+        )
 
         recipe = { data: TemplateData ->
             generatePagingStack(
@@ -70,6 +83,7 @@ val smartFlowPagingFragmentTemplate
                 flow = true,
                 includeActivity = false,
                 activityTitle = featureName.value,
+                language = language.value,
             )
         }
     }
@@ -96,11 +110,13 @@ val smartPagingActivityTemplate
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { featureName.value }
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
+            EnumWidget(language)
         )
 
         recipe = { data: TemplateData ->
@@ -110,6 +126,7 @@ val smartPagingActivityTemplate
                 flow = false,
                 includeActivity = true,
                 activityTitle = activityTitle.value,
+                language = language.value,
             )
         }
     }
@@ -136,11 +153,13 @@ val smartFlowPagingActivityTemplate
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { featureName.value }
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
+            EnumWidget(language)
         )
 
         recipe = { data: TemplateData ->
@@ -150,6 +169,7 @@ val smartFlowPagingActivityTemplate
                 flow = true,
                 includeActivity = true,
                 activityTitle = activityTitle.value,
+                language = language.value,
             )
         }
     }

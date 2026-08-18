@@ -5,6 +5,7 @@ import com.android.tools.idea.wizard.template.RecipeExecutor
 import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
+import io.coderf.arklab.templates.common.SourceLanguage
 import io.coderf.arklab.templates.common.registerActivity
 import java.io.File
 
@@ -14,6 +15,7 @@ fun RecipeExecutor.baseMvvmActivityRecipe(
     layoutName: String,
     activityTitle: String,
     packageName: String,
+    language: SourceLanguage,
 ) {
     val ctx = ModuleContext(moduleData, packageName)
     val featureName = Naming.featureFromActivity(activityClass)
@@ -21,19 +23,72 @@ fun RecipeExecutor.baseMvvmActivityRecipe(
     val bindingClass = Naming.layoutToBindingClass(layoutName)
     val activityPackage = ctx.pkg("activity")
     val viewModelPackage = ctx.pkg("viewmodel")
-    val header = FileHeader.java()
+    val ext = if (language == SourceLanguage.KOTLIN) "kt" else "java"
 
     val activityDir = ctx.dir("activity")
     val viewModelDir = ctx.dir("viewmodel")
     createDirectory(activityDir)
     createDirectory(viewModelDir)
 
-    val activityFile = File(activityDir, "$activityClass.java")
-    val viewModelFile = File(viewModelDir, "$viewModelClass.java")
+    val activityFile = File(activityDir, "$activityClass.$ext")
+    val viewModelFile = File(viewModelDir, "$viewModelClass.$ext")
     val layoutFile = File(ctx.resOut, "layout${File.separator}$layoutName.xml")
 
-    save(
-        """
+    if (language == SourceLanguage.KOTLIN) {
+        save(
+            """
+package $activityPackage
+
+import android.os.Bundle
+import dagger.hilt.android.AndroidEntryPoint
+import ${ctx.appPackage}.R
+import ${ctx.appPackage}.databinding.$bindingClass
+import $viewModelPackage.$viewModelClass
+import io.coderf.arklab.common.base.BaseActivity
+
+${FileHeader.kotlin()}
+@AndroidEntryPoint
+class $activityClass : BaseActivity<$viewModelClass, $bindingClass>() {
+
+    override fun getLayoutId(): Int = R.layout.$layoutName
+
+    override fun setTitleBar(): String = "$activityTitle"
+
+    override fun initView(savedInstanceState: Bundle?) {
+    }
+
+    override fun initData(bundle: Bundle?) {
+    }
+}
+""".trimIndent() + "\n",
+            activityFile,
+        )
+
+        save(
+            """
+package $viewModelPackage
+
+import android.app.Application
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.coderf.arklab.common.base.BaseRepository
+import io.coderf.arklab.common.base.BaseView
+import io.coderf.arklab.common.base.BaseViewModel
+import javax.inject.Inject
+
+${FileHeader.kotlin()}
+@HiltViewModel
+class $viewModelClass @Inject constructor(application: Application) :
+    BaseViewModel<BaseRepository<BaseView>, BaseView>() {
+
+    override fun createRepository(): BaseRepository<BaseView>? = null
+}
+""".trimIndent() + "\n",
+            viewModelFile,
+        )
+    } else {
+        val header = FileHeader.java()
+        save(
+            """
 package $activityPackage;
 
 import android.os.Bundle;
@@ -67,11 +122,11 @@ public class $activityClass extends BaseActivity<$viewModelClass, $bindingClass>
     }
 }
 """.trimIndent() + "\n",
-        activityFile,
-    )
+            activityFile,
+        )
 
-    save(
-        """
+        save(
+            """
 package $viewModelPackage;
 
 import android.app.Application;
@@ -100,8 +155,9 @@ public class $viewModelClass extends BaseViewModel<BaseRepository<BaseView>, Bas
     }
 }
 """.trimIndent() + "\n",
-        viewModelFile,
-    )
+            viewModelFile,
+        )
+    }
 
     save(
         """

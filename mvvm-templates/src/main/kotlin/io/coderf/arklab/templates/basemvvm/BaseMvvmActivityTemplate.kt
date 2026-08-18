@@ -1,6 +1,7 @@
 package io.coderf.arklab.templates.basemvvm
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -13,6 +14,7 @@ import com.android.tools.idea.wizard.template.activityToLayout
 import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
+import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val baseMvvmActivityTemplate
     get() = template {
@@ -53,6 +55,7 @@ val baseMvvmActivityTemplate
             }
         }
 
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
 
         widgets(
@@ -60,6 +63,7 @@ val baseMvvmActivityTemplate
             TextFieldWidget(layoutName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
+            EnumWidget(language),
         )
 
         recipe = { data: TemplateData ->
@@ -69,6 +73,7 @@ val baseMvvmActivityTemplate
                 layoutName = layoutName.value,
                 activityTitle = activityTitle.value,
                 packageName = packageName.value,
+                language = language.value,
             )
         }
     }
