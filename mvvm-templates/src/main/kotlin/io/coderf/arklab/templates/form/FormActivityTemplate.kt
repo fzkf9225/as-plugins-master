@@ -24,8 +24,9 @@ import java.io.File
 
 val formActivityTemplate
     get() = template {
-        name = "表单 Activity"
-        description = "表单页：Activity + 精简布局（ScrollView + CornerButton 提交）+ ViewModel + Repository"
+        name = "表单 Activity（旧版 BaseRepository）"
+        description =
+            "【旧版】表单页 Activity + ScrollView + CornerButton + BaseRepository。新项目请用 表单 Activity（新版 BaseNetworkRepository）"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -67,6 +68,56 @@ val formActivityTemplate
                 activityTitle = activityTitle.value,
                 packageName = packageName.value,
                 language = language.value,
+                useNetworkRepository = false,
+            )
+        }
+    }
+
+val networkFormActivityTemplate
+    get() = template {
+        name = "表单 Activity（新版 BaseNetworkRepository）"
+        description =
+            "【新版 Kotlin / Flow】表单页 Activity + ScrollView + CornerButton + BaseNetworkRepository。替代旧版 BaseRepository"
+        minApi = 24
+        category = Category.Activity
+        formFactor = FormFactor.Mobile
+        screens = listOf(WizardUiContext.ActivityGallery, WizardUiContext.MenuEntry)
+        thumb = { Thumb.NoThumb }
+
+        val activityClass = stringParameter {
+            name = "Activity Name"
+            default = "FormActivity"
+            constraints = listOf(Constraint.CLASS, Constraint.ACTIVITY, Constraint.NONEMPTY)
+        }
+        val layoutName = stringParameter {
+            name = "Layout Name"
+            default = "activity_form"
+            constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
+            suggest = { activityToLayout(activityClass.value) }
+        }
+        val activityTitle = stringParameter {
+            name = "Title Bar"
+            default = "表单"
+            constraints = listOf(Constraint.NONEMPTY)
+            suggest = { Naming.featureFromActivity(activityClass.value) }
+        }
+        val packageName = defaultPackageNameParameter
+        widgets(
+            TextFieldWidget(activityClass),
+            TextFieldWidget(layoutName),
+            TextFieldWidget(activityTitle),
+            PackageNameWidget(packageName),
+        )
+
+        recipe = { data: TemplateData ->
+            formActivityRecipe(
+                moduleData = data as ModuleTemplateData,
+                activityClass = activityClass.value,
+                layoutName = layoutName.value,
+                activityTitle = activityTitle.value,
+                packageName = packageName.value,
+                language = SourceLanguage.KOTLIN,
+                useNetworkRepository = true,
             )
         }
     }
@@ -78,6 +129,7 @@ fun com.android.tools.idea.wizard.template.RecipeExecutor.formActivityRecipe(
     activityTitle: String,
     packageName: String,
     language: SourceLanguage,
+    useNetworkRepository: Boolean = false,
 ) {
     val ctx = ModuleContext(moduleData, packageName)
     val feature = Naming.featureFromActivity(activityClass)
@@ -130,8 +182,50 @@ class $activityClass : BaseActivity<$viewModelClass, $bindingClass>() {
             activityFile,
         )
 
-        save(
-            """
+        if (useNetworkRepository) {
+            save(
+                """
+package $viewModelPackage
+
+import android.app.Application
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.coderf.arklab.common.base.BaseView
+import io.coderf.arklab.common.base.BaseViewModel
+import ${ctx.appPackage}.api.ApiServiceHelper
+import $repositoryPackage.$repositoryClass
+import javax.inject.Inject
+
+${FileHeader.kotlin()}
+@HiltViewModel
+class $viewModelClass @Inject constructor(
+    application: Application,
+    private val apiServiceHelper: ApiServiceHelper
+) : BaseViewModel<$repositoryClass, BaseView>(application) {
+
+    override fun createRepository(): $repositoryClass = $repositoryClass(apiServiceHelper)
+}
+""".trimIndent() + "\n",
+                viewModelFile,
+            )
+
+            save(
+                """
+package $repositoryPackage
+
+import io.coderf.arklab.common.base.BaseView
+import io.coderf.arklab.core.network.BaseNetworkRepository
+import ${ctx.appPackage}.api.ApiServiceHelper
+
+${FileHeader.kotlin()}
+class $repositoryClass(
+    private val api: ApiServiceHelper
+) : BaseNetworkRepository<BaseView>(boundApiService = api)
+""".trimIndent() + "\n",
+                repositoryFile,
+            )
+        } else {
+            save(
+                """
 package $viewModelPackage
 
 import android.app.Application
@@ -149,11 +243,11 @@ class $viewModelClass @Inject constructor(application: Application) :
     override fun createRepository(): $repositoryClass = $repositoryClass(baseView)
 }
 """.trimIndent() + "\n",
-            viewModelFile,
-        )
+                viewModelFile,
+            )
 
-        save(
-            """
+            save(
+                """
 package $repositoryPackage
 
 import io.coderf.arklab.common.base.BaseRepository
@@ -162,8 +256,9 @@ import io.coderf.arklab.common.base.BaseView
 ${FileHeader.kotlin()}
 class $repositoryClass(baseView: BaseView) : BaseRepository<BaseView>(baseView)
 """.trimIndent() + "\n",
-            repositoryFile,
-        )
+                repositoryFile,
+            )
+        }
     } else {
         val header = FileHeader.java()
         save(

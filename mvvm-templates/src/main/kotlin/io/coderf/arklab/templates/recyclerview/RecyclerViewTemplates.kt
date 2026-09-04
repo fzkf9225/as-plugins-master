@@ -18,8 +18,9 @@ import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val recyclerViewFragmentTemplate
     get() = template {
-        name = "BaseRecyclerView Fragment"
-        description = "BaseRecyclerViewFragment + Adapter/Bean/ViewModel/Repository 空白模板"
+        name = "BaseRecyclerView Fragment（旧版 BaseRepository）"
+        description =
+            "【旧版】BaseRecyclerViewFragment + BaseRepository 本地列表脚手架。网络分页请用 NetworkPaging Fragment（新版 Flow）"
         minApi = 24
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -52,8 +53,9 @@ val recyclerViewFragmentTemplate
 
 val recyclerViewActivityTemplate
     get() = template {
-        name = "BaseRecyclerView Activity+Fragment"
-        description = "空白 Activity（FragmentContainerView+Navigation）+ BaseRecyclerView Fragment 全套"
+        name = "BaseRecyclerView Activity+Fragment（旧版 BaseRepository）"
+        description =
+            "【旧版】Host Activity + BaseRecyclerView Fragment 全套（BaseRepository）。网络分页请用 NetworkPaging Activity+Fragment"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile

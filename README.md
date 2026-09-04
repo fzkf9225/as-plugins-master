@@ -6,7 +6,7 @@ ArkLab **Android Studio 插件仓库**。各插件独立模块，后续新插件
 
 | 模块 | 插件名 | 说明 |
 |------|--------|------|
-| `mvvm-templates` | ArkLab MVVM Templates | 原生 New → Activity / Fragment 模板（BaseActivity / Paging / RecyclerView / 表单） |
+| `mvvm-templates` | ArkLab MVVM Templates | 原生 New → Activity / Fragment 模板（新版 Network / Paging + 旧版 RepositoryImpl） |
 
 ## 环境
 
@@ -27,7 +27,7 @@ build.bat
 
 产物示例：
 
-`mvvm-templates/build/distributions/mvvm-templates-1.2.0.zip`
+`mvvm-templates/build/distributions/mvvm-templates-1.4.0.zip`
 
 ## 安装
 
@@ -44,14 +44,28 @@ build.bat
 
 ## `mvvm-templates` 模板列表
 
+菜单名带 **新版 / 旧版** 以区分网络栈。新项目优先用新版（Kotlin / Flow）。
+
+### 新版（BaseNetworkRepository / NetworkPagingRepository / NetworkFlowPagingViewModel）
+
 | 菜单名 | 生成内容 |
 |--------|----------|
-| BaseActivity 空白页 | Activity + ViewModel + 空白布局 |
-| BaseFragment 空白页 | Fragment（含 `newInstance`）+ ViewModel + 空白布局 |
-| SmartPaging Fragment | Fragment + Adapter + item XML + Bean + ViewModel + Repository（LiveData） |
-| SmartFlowPaging Fragment | 同上（Flow / Kotlin） |
-| BaseRecyclerView Fragment | Fragment + Adapter + item XML + Bean + ViewModel + Repository |
-| SmartPaging Activity+Fragment | Host Activity + SmartPaging 全套 |
-| SmartFlowPaging Activity+Fragment | 同上（Flow） |
-| BaseRecyclerView Activity+Fragment | 同上（RecyclerView） |
-| 表单 Activity | Activity + ScrollView 骨架 + CornerButton「提交」+ ViewModel + Repository |
+| Network Activity 空白页（新版 BaseNetworkRepository） | Activity + ViewModel + BaseNetworkRepository + 空白布局 |
+| Network Fragment 空白页（新版 BaseNetworkRepository） | Fragment（含 `newInstance`）+ ViewModel + BaseNetworkRepository + 空白布局 |
+| NetworkPaging Fragment（新版 Flow / NetworkPagingRepository） | Fragment + Adapter + item XML + Bean + Query + NetworkFlowPagingViewModel + NetworkPagingRepository |
+| NetworkPaging Activity+Fragment（新版 Flow / NetworkPagingRepository） | Host Activity + NetworkPaging 全套 |
+| 表单 Activity（新版 BaseNetworkRepository） | Activity + ScrollView 骨架 + CornerButton「提交」+ ViewModel + BaseNetworkRepository |
+
+### 旧版（RepositoryImpl / PagingRepositoryImpl / BaseRepository）
+
+| 菜单名 | 生成内容 |
+|--------|----------|
+| BaseActivity 空白页（无网络仓库） | Activity + ViewModel（`createRepository` 返回 null）+ 空白布局 |
+| BaseFragment 空白页（无网络仓库） | Fragment（含 `newInstance`）+ ViewModel + 空白布局 |
+| SmartPaging Fragment（旧版 Rx / PagingRepositoryImpl） | Fragment + Adapter + item XML + Bean + PagingViewModel + PagingRepositoryImpl（LiveData） |
+| SmartFlowPaging Fragment（旧版 Flow / PagingFlowRepositoryImpl） | 同上（FlowPagingViewModel / PagingFlowRepositoryImpl） |
+| BaseRecyclerView Fragment（旧版 BaseRepository） | Fragment + Adapter + item XML + Bean + ViewModel + BaseRepository |
+| SmartPaging Activity+Fragment（旧版 Rx / PagingRepositoryImpl） | Host Activity + SmartPaging 全套 |
+| SmartFlowPaging Activity+Fragment（旧版 Flow / PagingFlowRepositoryImpl） | 同上（Flow） |
+| BaseRecyclerView Activity+Fragment（旧版 BaseRepository） | 同上（RecyclerView） |
+| 表单 Activity（旧版 BaseRepository） | Activity + ScrollView 骨架 + CornerButton「提交」+ ViewModel + BaseRepository |

@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.coderf.arklab.plugins"
-version = "1.3.0"
+version = "1.4.0"
 
 kotlin {
     jvmToolchain(21)
@@ -45,14 +45,15 @@ intellijPlatform {
 
         description = """
             <p><b>ArkLab MVVM Templates</b> — Android Studio 原生模板扩展。</p>
-            <p>在 <code>New → Activity / Fragment</code> 中提供基于 ArkLab
-            <code>BaseActivity</code> / <code>BaseFragment</code> 的常用脚手架：</p>
+            <p>在 <code>New → Activity / Fragment</code> 中提供基于 ArkLab 的常用脚手架。</p>
+            <p><b>新版（Kotlin / Flow）</b>：<code>BaseNetworkRepository</code> /
+            <code>NetworkPagingRepository</code> / <code>NetworkFlowPagingViewModel</code></p>
             <ul>
-              <li>空白 Activity / Fragment</li>
-              <li>SmartPaging / SmartFlowPaging 列表页</li>
-              <li>BaseRecyclerView 列表页</li>
-              <li>表单 Activity</li>
+              <li>Network Activity / Fragment 空白页</li>
+              <li>NetworkPaging 列表页</li>
+              <li>表单 Activity（BaseNetworkRepository）</li>
             </ul>
+            <p><b>旧版</b>（RepositoryImpl / PagingRepositoryImpl / BaseRepository）仍保留，菜单名带「旧版」标注。</p>
             <p>生成代码含统一类注释，并自动落到模块包路径下。</p>
         """.trimIndent()
     }

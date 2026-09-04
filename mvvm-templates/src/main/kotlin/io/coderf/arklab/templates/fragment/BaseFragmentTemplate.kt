@@ -24,8 +24,9 @@ import java.io.File
 
 val baseFragmentTemplate
     get() = template {
-        name = "BaseFragment 空白页"
-        description = "继承 BaseFragment 的空白 Fragment（含 newInstance）+ ViewModel + 布局"
+        name = "BaseFragment 空白页（无网络仓库）"
+        description =
+            "基础空白 Fragment（含 newInstance）+ ViewModel（createRepository 返回 null）。需要网络请求请用 Network Fragment（新版 BaseNetworkRepository）"
         minApi = 24
         category = Category.Fragment
         formFactor = FormFactor.Mobile

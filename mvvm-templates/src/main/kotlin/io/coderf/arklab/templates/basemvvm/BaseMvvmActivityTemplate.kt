@@ -18,9 +18,9 @@ import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val baseMvvmActivityTemplate
     get() = template {
-        name = "BaseActivity 空白页"
+        name = "BaseActivity 空白页（无网络仓库）"
         description =
-            "创建继承 BaseActivity 的空白 Activity、同名 Hilt ViewModel 与 DataBinding 布局（无业务代码）"
+            "基础空白 Activity + Hilt ViewModel（createRepository 返回 null，不含网络仓库）。需要网络请求请用 Network Activity（新版 BaseNetworkRepository）"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile

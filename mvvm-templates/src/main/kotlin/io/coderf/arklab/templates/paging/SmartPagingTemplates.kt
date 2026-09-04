@@ -18,8 +18,9 @@ import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val smartPagingFragmentTemplate
     get() = template {
-        name = "SmartPaging Fragment"
-        description = "BaseSmartPagingFragment（LiveData）+ Adapter/Bean/ViewModel/Repository 空白模板"
+        name = "SmartPaging Fragment（旧版 Rx / PagingRepositoryImpl）"
+        description =
+            "【旧版 Rx】BaseSmartPagingFragment（LiveData）+ PagingViewModel + PagingRepositoryImpl。新项目请用 NetworkPaging Fragment（新版 Flow）"
         minApi = 24
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -54,8 +55,9 @@ val smartPagingFragmentTemplate
 
 val smartFlowPagingFragmentTemplate
     get() = template {
-        name = "SmartFlowPaging Fragment"
-        description = "BaseSmartPagingFragment（Flow）+ Adapter/Bean/ViewModel/Repository 空白模板"
+        name = "SmartFlowPaging Fragment（旧版 Flow / PagingFlowRepositoryImpl）"
+        description =
+            "【旧版 Flow】BaseSmartPagingFragment + FlowPagingViewModel + PagingFlowRepositoryImpl。新项目请用 NetworkPaging Fragment（新版 Flow）"
         minApi = 24
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -90,8 +92,9 @@ val smartFlowPagingFragmentTemplate
 
 val smartPagingActivityTemplate
     get() = template {
-        name = "SmartPaging Activity+Fragment"
-        description = "空白 Activity（FragmentContainerView+Navigation）+ SmartPaging Fragment 全套"
+        name = "SmartPaging Activity+Fragment（旧版 Rx / PagingRepositoryImpl）"
+        description =
+            "【旧版 Rx】Host Activity + SmartPaging Fragment 全套（PagingViewModel / PagingRepositoryImpl）。新项目请用 NetworkPaging Activity+Fragment"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -133,8 +136,9 @@ val smartPagingActivityTemplate
 
 val smartFlowPagingActivityTemplate
     get() = template {
-        name = "SmartFlowPaging Activity+Fragment"
-        description = "空白 Activity（FragmentContainerView+Navigation）+ SmartFlowPaging Fragment 全套"
+        name = "SmartFlowPaging Activity+Fragment（旧版 Flow / PagingFlowRepositoryImpl）"
+        description =
+            "【旧版 Flow】Host Activity + SmartFlowPaging Fragment 全套（FlowPagingViewModel / PagingFlowRepositoryImpl）。新项目请用 NetworkPaging Activity+Fragment"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile
