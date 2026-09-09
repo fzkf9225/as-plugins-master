@@ -77,7 +77,7 @@ val networkFormActivityTemplate
     get() = template {
         name = "表单 Activity（新版 BaseNetworkRepository）"
         description =
-            "【新版 Kotlin / Flow】表单页 Activity + ScrollView + CornerButton + BaseNetworkRepository。替代旧版 BaseRepository"
+            "【新版】表单页 Activity + ScrollView + CornerButton + BaseNetworkRepository。可选择 Kotlin / Java，同一模板内不混用语言"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -101,12 +101,14 @@ val networkFormActivityTemplate
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { Naming.featureFromActivity(activityClass.value) }
         }
+        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(activityClass),
             TextFieldWidget(layoutName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
+            EnumWidget(language),
         )
 
         recipe = { data: TemplateData ->
@@ -116,7 +118,7 @@ val networkFormActivityTemplate
                 layoutName = layoutName.value,
                 activityTitle = activityTitle.value,
                 packageName = packageName.value,
-                language = SourceLanguage.KOTLIN,
+                language = language.value,
                 useNetworkRepository = true,
             )
         }
@@ -301,6 +303,67 @@ public class $activityClass extends BaseActivity<$viewModelClass, $bindingClass>
             activityFile,
         )
 
+        if (useNetworkRepository) {
+            save(
+            """
+package $viewModelPackage;
+
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+
+import javax.inject.Inject;
+
+import dagger.hilt.android.lifecycle.HiltViewModel;
+import io.coderf.arklab.common.base.BaseView;
+import io.coderf.arklab.common.base.BaseViewModel;
+import ${ctx.appPackage}.api.ApiServiceHelper;
+import $repositoryPackage.$repositoryClass;
+
+$header
+@HiltViewModel
+public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
+
+    private final ApiServiceHelper apiServiceHelper;
+
+    @Inject
+    public $viewModelClass(@NonNull Application application, ApiServiceHelper apiServiceHelper) {
+        super(application);
+        this.apiServiceHelper = apiServiceHelper;
+    }
+
+    @Override
+    protected $repositoryClass createRepository() {
+        return new $repositoryClass(apiServiceHelper);
+    }
+}
+""".trimIndent() + "\n",
+            viewModelFile,
+        )
+
+        save(
+            """
+package $repositoryPackage;
+
+import io.coderf.arklab.common.base.BaseView;
+import io.coderf.arklab.core.network.BaseNetworkRepository;
+import io.coderf.arklab.core.request.NoOpRequestUi;
+import ${ctx.appPackage}.api.ApiServiceHelper;
+
+$header
+public class $repositoryClass extends BaseNetworkRepository<BaseView> {
+
+    private final ApiServiceHelper api;
+
+    public $repositoryClass(ApiServiceHelper api) {
+        super(NoOpRequestUi.INSTANCE, null, api);
+        this.api = api;
+    }
+}
+""".trimIndent() + "\n",
+            repositoryFile,
+        )
+    } else {
         save(
             """
 package $viewModelPackage;
@@ -351,6 +414,7 @@ public class $repositoryClass extends BaseRepository<BaseView> {
 """.trimIndent() + "\n",
             repositoryFile,
         )
+    }
     }
 
     save(

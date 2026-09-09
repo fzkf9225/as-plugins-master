@@ -49,10 +49,53 @@ fun RecipeExecutor.generatePagingStack(
     createDirectory(File(ctx.resOut, "layout"))
     createDirectory(File(ctx.resOut, "navigation"))
 
-    // Bean (always Java)
-    val beanFile = File(ctx.dir("bean"), "${names.beanClass}.java")
-    save(
-        """
+    val kotlinFlowSources = flow && language == SourceLanguage.KOTLIN
+    val beanFile: File
+    val adapterFile: File
+    if (kotlinFlowSources) {
+        beanFile = File(ctx.dir("bean"), "${names.beanClass}.kt")
+        save(
+            """
+package $beanPackage
+
+import io.coderf.arklab.common.bean.base.BasePagingBean
+
+$ktHeader
+class ${names.beanClass} : BasePagingBean()
+""".trimIndent() + "\n",
+            beanFile,
+        )
+
+        adapterFile = File(ctx.dir("adapter"), "${names.adapterClass}.kt")
+        save(
+            """
+package $adapterPackage
+
+import ${ctx.appPackage}.BR
+import ${ctx.appPackage}.R
+import ${ctx.appPackage}.databinding.$itemBinding
+import $beanPackage.${names.beanClass}
+import io.coderf.arklab.common.base.BasePagingAdapter
+import io.coderf.arklab.common.base.BaseViewHolder
+import io.coderf.arklab.common.base.DefaultDiffCallback
+
+$ktHeader
+class ${names.adapterClass} : BasePagingAdapter<${names.beanClass}, $itemBinding>(DefaultDiffCallback()) {
+
+    override fun onBindHolder(holder: BaseViewHolder<$itemBinding>, item: ${names.beanClass}, pos: Int) {
+        holder.binding.setVariable(BR.item, item)
+        holder.binding.executePendingBindings()
+    }
+
+    override fun getLayoutId(): Int = R.layout.${names.itemLayout}
+}
+""".trimIndent() + "\n",
+            adapterFile,
+        )
+    } else {
+        beanFile = File(ctx.dir("bean"), "${names.beanClass}.java")
+        save(
+            """
 package $beanPackage;
 
 import io.coderf.arklab.common.bean.base.BasePagingBean;
@@ -61,36 +104,12 @@ $header
 public class ${names.beanClass} extends BasePagingBean {
 }
 """.trimIndent() + "\n",
-        beanFile,
-    )
+            beanFile,
+        )
 
-    // Item layout
-    val itemLayoutFile = File(ctx.resOut, "layout${File.separator}${names.itemLayout}.xml")
-    save(
-        """
-<?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <data>
-        <variable
-            name="item"
-            type="$beanPackage.${names.beanClass}" />
-    </data>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:background="@color/white" />
-</layout>
-""".trimIndent() + "\n",
-        itemLayoutFile,
-    )
-
-    // Adapter (always Java)
-    val adapterFile = File(ctx.dir("adapter"), "${names.adapterClass}.java")
-    save(
-        """
+        adapterFile = File(ctx.dir("adapter"), "${names.adapterClass}.java")
+        save(
+            """
 package $adapterPackage;
 
 import ${ctx.appPackage}.BR;
@@ -120,7 +139,30 @@ public class ${names.adapterClass} extends BasePagingAdapter<${names.beanClass},
     }
 }
 """.trimIndent() + "\n",
-        adapterFile,
+            adapterFile,
+        )
+    }
+
+    val itemLayoutFile = File(ctx.resOut, "layout${File.separator}${names.itemLayout}.xml")
+    save(
+        """
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <data>
+        <variable
+            name="item"
+            type="$beanPackage.${names.beanClass}" />
+    </data>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:background="@color/white" />
+</layout>
+""".trimIndent() + "\n",
+        itemLayoutFile,
     )
 
     // Repository + ViewModel + Fragment

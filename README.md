@@ -50,11 +50,11 @@ build.bat
 
 | 菜单名 | 生成内容 |
 |--------|----------|
-| Network Activity 空白页（新版 BaseNetworkRepository） | Activity + ViewModel + BaseNetworkRepository + 空白布局 |
-| Network Fragment 空白页（新版 BaseNetworkRepository） | Fragment（含 `newInstance`）+ ViewModel + BaseNetworkRepository + 空白布局 |
-| NetworkPaging Fragment（新版 Flow / NetworkPagingRepository） | Fragment + Adapter + item XML + Bean + Query + NetworkFlowPagingViewModel + NetworkPagingRepository |
-| NetworkPaging Activity+Fragment（新版 Flow / NetworkPagingRepository） | Host Activity + NetworkPaging 全套 |
-| 表单 Activity（新版 BaseNetworkRepository） | Activity + ScrollView 骨架 + CornerButton「提交」+ ViewModel + BaseNetworkRepository |
+| Network Activity 空白页（新版 BaseNetworkRepository） | Activity + ViewModel + BaseNetworkRepository（可选 Kotlin / Java，不混用） |
+| Network Fragment 空白页（新版 BaseNetworkRepository） | Fragment（含 `newInstance`）+ ViewModel + BaseNetworkRepository（可选 Kotlin / Java） |
+| NetworkPaging Fragment（新版 Flow / NetworkPagingRepository） | **仅 Kotlin**：Fragment + Adapter + Bean + Query + NetworkFlowPagingViewModel + NetworkPagingRepository |
+| NetworkPaging Activity+Fragment（新版 Flow / NetworkPagingRepository） | **仅 Kotlin**：Host Activity + NetworkPaging 全套 |
+| 表单 Activity（新版 BaseNetworkRepository） | Activity + ScrollView 骨架 + CornerButton + BaseNetworkRepository（可选 Kotlin / Java） |
 
 ### 旧版（RepositoryImpl / PagingRepositoryImpl / BaseRepository）
 

@@ -29,7 +29,6 @@ fun RecipeExecutor.generateNetworkPagingStack(
     includeActivity: Boolean,
     activityTitle: String,
 ) {
-    val header = FileHeader.java()
     val ktHeader = FileHeader.kotlin()
     val fragmentPackage = ctx.pkg("fragment")
     val activityPackage = ctx.pkg("activity")
@@ -47,16 +46,15 @@ fun RecipeExecutor.generateNetworkPagingStack(
     createDirectory(File(ctx.resOut, "layout"))
     createDirectory(File(ctx.resOut, "navigation"))
 
-    val beanFile = File(ctx.dir("bean"), "${names.beanClass}.java")
+    val beanFile = File(ctx.dir("bean"), "${names.beanClass}.kt")
     save(
         """
-package $beanPackage;
+package $beanPackage
 
-import io.coderf.arklab.common.bean.base.BasePagingBean;
+import io.coderf.arklab.common.bean.base.BasePagingBean
 
-$header
-public class ${names.beanClass} extends BasePagingBean {
-}
+$ktHeader
+class ${names.beanClass} : BasePagingBean()
 """.trimIndent() + "\n",
         beanFile,
     )
@@ -96,36 +94,28 @@ class ${names.queryClass} : PagingQuery()
         itemLayoutFile,
     )
 
-    val adapterFile = File(ctx.dir("adapter"), "${names.adapterClass}.java")
+    val adapterFile = File(ctx.dir("adapter"), "${names.adapterClass}.kt")
     save(
         """
-package $adapterPackage;
+package $adapterPackage
 
-import ${ctx.appPackage}.BR;
-import ${ctx.appPackage}.R;
-import ${ctx.appPackage}.databinding.$itemBinding;
-import $beanPackage.${names.beanClass};
-import io.coderf.arklab.common.base.BasePagingAdapter;
-import io.coderf.arklab.common.base.BaseViewHolder;
-import io.coderf.arklab.common.base.DefaultDiffCallback;
+import ${ctx.appPackage}.BR
+import ${ctx.appPackage}.R
+import ${ctx.appPackage}.databinding.$itemBinding
+import $beanPackage.${names.beanClass}
+import io.coderf.arklab.common.base.BasePagingAdapter
+import io.coderf.arklab.common.base.BaseViewHolder
+import io.coderf.arklab.common.base.DefaultDiffCallback
 
-$header
-public class ${names.adapterClass} extends BasePagingAdapter<${names.beanClass}, $itemBinding> {
+$ktHeader
+class ${names.adapterClass} : BasePagingAdapter<${names.beanClass}, $itemBinding>(DefaultDiffCallback()) {
 
-    public ${names.adapterClass}() {
-        super(new DefaultDiffCallback<>());
+    override fun onBindHolder(holder: BaseViewHolder<$itemBinding>, item: ${names.beanClass}, pos: Int) {
+        holder.binding.setVariable(BR.item, item)
+        holder.binding.executePendingBindings()
     }
 
-    @Override
-    public void onBindHolder(BaseViewHolder<$itemBinding> holder, ${names.beanClass} item, int pos) {
-        holder.getBinding().setVariable(BR.item, item);
-        holder.getBinding().executePendingBindings();
-    }
-
-    @Override
-    protected int getLayoutId() {
-        return R.layout.${names.itemLayout};
-    }
+    override fun getLayoutId(): Int = R.layout.${names.itemLayout}
 }
 """.trimIndent() + "\n",
         adapterFile,

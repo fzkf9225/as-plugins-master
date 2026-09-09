@@ -19,7 +19,7 @@ val networkPagingFragmentTemplate
         name = "NetworkPaging Fragment（新版 Flow / NetworkPagingRepository）"
         description =
             "【新版 Kotlin / Flow】BaseSmartPagingFragment + NetworkFlowPagingViewModel + NetworkPagingRepository。" +
-                "替代旧版 PagingRepositoryImpl / PagingFlowRepositoryImpl"
+                "仅 Kotlin（Flow / suspend 不支持 Java），Bean / Adapter / Query / ViewModel / Repository 全部生成 Kotlin"
         minApi = 24
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -52,7 +52,8 @@ val networkPagingActivityTemplate
     get() = template {
         name = "NetworkPaging Activity+Fragment（新版 Flow / NetworkPagingRepository）"
         description =
-            "【新版 Kotlin / Flow】Host Activity + NetworkPaging Fragment 全套（NetworkFlowPagingViewModel / NetworkPagingRepository）"
+            "【新版 Kotlin / Flow】Host Activity + NetworkPaging Fragment 全套。" +
+                "仅 Kotlin，Bean / Adapter / Query / ViewModel / Repository 全部生成 Kotlin"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile

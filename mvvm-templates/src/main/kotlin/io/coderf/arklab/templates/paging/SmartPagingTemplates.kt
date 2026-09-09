@@ -14,6 +14,7 @@ import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.ModuleContext
+import io.coderf.arklab.templates.common.SourceLanguage
 import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val smartPagingFragmentTemplate
@@ -57,7 +58,8 @@ val smartFlowPagingFragmentTemplate
     get() = template {
         name = "SmartFlowPaging Fragment（旧版 Flow / PagingFlowRepositoryImpl）"
         description =
-            "【旧版 Flow】BaseSmartPagingFragment + FlowPagingViewModel + PagingFlowRepositoryImpl。新项目请用 NetworkPaging Fragment（新版 Flow）"
+            "【旧版 Flow】BaseSmartPagingFragment + FlowPagingViewModel + PagingFlowRepositoryImpl。" +
+                "仅 Kotlin（Flow 不支持 Java），Bean / Adapter / ViewModel / Repository 全部生成 Kotlin。新项目请用 NetworkPaging Fragment"
         minApi = 24
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -70,12 +72,10 @@ val smartFlowPagingFragmentTemplate
             help = "不含 Fragment 后缀"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
-        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             PackageNameWidget(packageName),
-            EnumWidget(language)
         )
 
         recipe = { data: TemplateData ->
@@ -85,7 +85,7 @@ val smartFlowPagingFragmentTemplate
                 flow = true,
                 includeActivity = false,
                 activityTitle = featureName.value,
-                language = language.value,
+                language = SourceLanguage.KOTLIN,
             )
         }
     }
@@ -138,7 +138,7 @@ val smartFlowPagingActivityTemplate
     get() = template {
         name = "SmartFlowPaging Activity+Fragment（旧版 Flow / PagingFlowRepositoryImpl）"
         description =
-            "【旧版 Flow】Host Activity + SmartFlowPaging Fragment 全套（FlowPagingViewModel / PagingFlowRepositoryImpl）。新项目请用 NetworkPaging Activity+Fragment"
+            "【旧版 Flow】Host Activity + SmartFlowPaging Fragment 全套。仅 Kotlin，全部源文件为 Kotlin。新项目请用 NetworkPaging Activity+Fragment"
         minApi = 24
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -157,13 +157,11 @@ val smartFlowPagingActivityTemplate
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { featureName.value }
         }
-        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
-            EnumWidget(language)
         )
 
         recipe = { data: TemplateData ->
@@ -173,7 +171,7 @@ val smartFlowPagingActivityTemplate
                 flow = true,
                 includeActivity = true,
                 activityTitle = activityTitle.value,
-                language = language.value,
+                language = SourceLanguage.KOTLIN,
             )
         }
     }

@@ -11,6 +11,6 @@ enum class SourceLanguage(val displayName: String) {
 fun sourceLanguageParameter(): EnumParameter<SourceLanguage> =
     enumParameter(SourceLanguage::class) {
         name = "Language"
-        help = "生成文件的语言"
+        help = "生成文件的语言。同一模板内全部源文件使用所选语言，不混用 Kotlin / Java"
         default = SourceLanguage.KOTLIN
     }
