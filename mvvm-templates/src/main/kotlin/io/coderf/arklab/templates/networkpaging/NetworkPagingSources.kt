@@ -126,7 +126,6 @@ class ${names.adapterClass} : BasePagingAdapter<${names.beanClass}, $itemBinding
         """
 package $repositoryPackage
 
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.core.network.NetworkPagingRepository
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
@@ -135,7 +134,7 @@ import $beanPackage.${names.queryClass}
 $ktHeader
 class ${names.repositoryClass}(
     private val api: ApiServiceHelper
-) : NetworkPagingRepository<${names.beanClass}, BaseView, ${names.queryClass}>(
+) : NetworkPagingRepository<${names.beanClass}, ${names.queryClass}>(
     boundApiService = api
 ) {
 
@@ -158,7 +157,6 @@ package $viewModelPackage
 
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.core.network.NetworkFlowPagingViewModel
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
@@ -171,7 +169,7 @@ $ktHeader
 class ${names.viewModelClass} @Inject constructor(
     application: Application,
     private val apiServiceHelper: ApiServiceHelper
-) : NetworkFlowPagingViewModel<${names.repositoryClass}, ${names.beanClass}, BaseView, ${names.queryClass}>(
+) : NetworkFlowPagingViewModel<${names.repositoryClass}, ${names.beanClass}, ${names.queryClass}>(
     application
 ) {
 

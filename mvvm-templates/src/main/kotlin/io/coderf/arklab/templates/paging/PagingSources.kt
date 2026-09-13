@@ -325,21 +325,21 @@ package $repositoryPackage;
 import java.util.Collections;
 import java.util.List;
 
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.repository.PagingRepositoryImpl;
+import io.coderf.arklab.core.bean.EmptyPagingQuery;
 import ${ctx.appPackage}.api.ApiServiceHelper;
 import $beanPackage.${names.beanClass};
 import io.reactivex.rxjava3.core.Observable;
 
 $header
-public class ${names.repositoryClass} extends PagingRepositoryImpl<ApiServiceHelper, ${names.beanClass}, BaseView> {
+public class ${names.repositoryClass} extends PagingRepositoryImpl<ApiServiceHelper, ${names.beanClass}, EmptyPagingQuery> {
 
-    public ${names.repositoryClass}(BaseView baseView, ApiServiceHelper apiService) {
-        super(baseView, apiService);
+    public ${names.repositoryClass}(ApiServiceHelper apiService) {
+        super(apiService);
     }
 
     @Override
-    public Observable<List<${names.beanClass}>> requestPaging(int currentPage, int pageSize) {
+    public Observable<List<${names.beanClass}>> requestPaging(int currentPage, int pageSize, EmptyPagingQuery query) {
         return Observable.just(Collections.emptyList());
     }
 }
@@ -360,15 +360,15 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.coderf.arklab.common.api.RepositoryFactory;
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.viewmodel.PagingViewModel;
+import io.coderf.arklab.core.bean.EmptyPagingQuery;
 import ${ctx.appPackage}.api.ApiServiceHelper;
 import $beanPackage.${names.beanClass};
 import $repositoryPackage.${names.repositoryClass};
 
 $header
 @HiltViewModel
-public class ${names.viewModelClass} extends PagingViewModel<${names.repositoryClass}, ${names.beanClass}, BaseView> {
+public class ${names.viewModelClass} extends PagingViewModel<${names.repositoryClass}, ${names.beanClass}, EmptyPagingQuery> {
 
     @Inject
     ApiServiceHelper apiServiceHelper;
@@ -380,7 +380,13 @@ public class ${names.viewModelClass} extends PagingViewModel<${names.repositoryC
 
     @Override
     protected ${names.repositoryClass} createRepository() {
-        return RepositoryFactory.create(${names.repositoryClass}.class, baseView, apiServiceHelper);
+        return RepositoryFactory.create(${names.repositoryClass}.class, apiServiceHelper);
+    }
+
+    @NonNull
+    @Override
+    protected EmptyPagingQuery createPagingQuery() {
+        return new EmptyPagingQuery();
     }
 }
 """.trimIndent() + "\n",
@@ -444,21 +450,21 @@ private fun RecipeExecutor.generateLiveDataPagingKt(
         """
 package $repositoryPackage
 
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.repository.PagingRepositoryImpl
+import io.coderf.arklab.core.bean.EmptyPagingQuery
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
 import io.reactivex.rxjava3.core.Observable
 
 $ktHeader
 class ${names.repositoryClass}(
-    baseView: BaseView,
     apiService: ApiServiceHelper
-) : PagingRepositoryImpl<ApiServiceHelper, ${names.beanClass}, BaseView>(baseView, apiService) {
+) : PagingRepositoryImpl<ApiServiceHelper, ${names.beanClass}, EmptyPagingQuery>(apiService) {
 
     override fun requestPaging(
         currentPage: Int,
-        pageSize: Int
+        pageSize: Int,
+        query: EmptyPagingQuery
     ): Observable<List<${names.beanClass}>> {
         return Observable.just(emptyList())
     }
@@ -475,8 +481,8 @@ package $viewModelPackage
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.common.api.RepositoryFactory
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.viewmodel.PagingViewModel
+import io.coderf.arklab.core.bean.EmptyPagingQuery
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
 import $repositoryPackage.${names.repositoryClass}
@@ -485,7 +491,7 @@ import javax.inject.Inject
 $ktHeader
 @HiltViewModel
 class ${names.viewModelClass} @Inject constructor(application: Application) :
-    PagingViewModel<${names.repositoryClass}, ${names.beanClass}, BaseView>(application) {
+    PagingViewModel<${names.repositoryClass}, ${names.beanClass}, EmptyPagingQuery>(application) {
 
     @Inject
     lateinit var apiServiceHelper: ApiServiceHelper
@@ -493,10 +499,11 @@ class ${names.viewModelClass} @Inject constructor(application: Application) :
     override fun createRepository(): ${names.repositoryClass} {
         return RepositoryFactory.create(
             ${names.repositoryClass}::class.java,
-            baseView,
             apiServiceHelper
         )
     }
+
+    override fun createPagingQuery(): EmptyPagingQuery = EmptyPagingQuery()
 }
 """.trimIndent() + "\n",
         viewModelFile,
@@ -555,22 +562,22 @@ private fun RecipeExecutor.generateFlowPagingKt(
         """
 package $repositoryPackage
 
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.repository.PagingFlowRepositoryImpl
+import io.coderf.arklab.core.bean.EmptyPagingQuery
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
 $ktHeader
-class ${names.repositoryClass} :
-    PagingFlowRepositoryImpl<ApiServiceHelper, ${names.beanClass}, BaseView> {
-
-    constructor(baseView: BaseView, apiService: ApiServiceHelper) : super(baseView, apiService)
+class ${names.repositoryClass}(
+    apiService: ApiServiceHelper
+) : PagingFlowRepositoryImpl<ApiServiceHelper, ${names.beanClass}, EmptyPagingQuery>(apiService) {
 
     override suspend fun requestPaging(
         currentPage: Int,
-        pageSize: Int
+        pageSize: Int,
+        query: EmptyPagingQuery
     ): Flow<List<${names.beanClass}>>? {
         return flowOf(emptyList())
     }
@@ -587,8 +594,8 @@ package $viewModelPackage
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.common.api.RepositoryFactory
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.viewmodel.FlowPagingViewModel
+import io.coderf.arklab.core.bean.EmptyPagingQuery
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
 import $repositoryPackage.${names.repositoryClass}
@@ -597,7 +604,7 @@ import javax.inject.Inject
 $ktHeader
 @HiltViewModel
 class ${names.viewModelClass} @Inject constructor(application: Application) :
-    FlowPagingViewModel<${names.repositoryClass}, ${names.beanClass}, BaseView>(application) {
+    FlowPagingViewModel<${names.repositoryClass}, ${names.beanClass}, EmptyPagingQuery>(application) {
 
     @Inject
     lateinit var apiServiceHelper: ApiServiceHelper
@@ -605,10 +612,11 @@ class ${names.viewModelClass} @Inject constructor(application: Application) :
     override fun createRepository(): ${names.repositoryClass} {
         return RepositoryFactory.createFlow(
             ${names.repositoryClass}::class.java,
-            baseView,
             apiServiceHelper
         )
     }
+
+    override fun createPagingQuery(): EmptyPagingQuery = EmptyPagingQuery()
 }
 """.trimIndent() + "\n",
         viewModelFile,

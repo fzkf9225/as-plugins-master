@@ -252,7 +252,6 @@ package $viewModelPackage
 
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.base.BaseViewModel
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $repositoryPackage.$repositoryClass
@@ -263,7 +262,7 @@ $ktHeader
 class $viewModelClass @Inject constructor(
     application: Application,
     private val apiServiceHelper: ApiServiceHelper
-) : BaseViewModel<$repositoryClass, BaseView>(application) {
+) : BaseViewModel<$repositoryClass>(application) {
 
     override fun createRepository(): $repositoryClass = $repositoryClass(apiServiceHelper)
 }
@@ -283,14 +282,13 @@ private fun RecipeExecutor.saveNetworkRepositoryKt(
         """
 package $repositoryPackage
 
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.core.network.BaseNetworkRepository
 import ${ctx.appPackage}.api.ApiServiceHelper
 
 $ktHeader
 class $repositoryClass(
     private val api: ApiServiceHelper
-) : BaseNetworkRepository<BaseView>(boundApiService = api)
+) : BaseNetworkRepository(boundApiService = api)
 """.trimIndent() + "\n",
         repositoryFile,
     )
@@ -316,14 +314,13 @@ import androidx.annotation.NonNull;
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.base.BaseViewModel;
 import ${ctx.appPackage}.api.ApiServiceHelper;
 import $repositoryPackage.$repositoryClass;
 
 $header
 @HiltViewModel
-public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
+public class $viewModelClass extends BaseViewModel<$repositoryClass> {
 
     private final ApiServiceHelper apiServiceHelper;
 
@@ -354,13 +351,12 @@ private fun RecipeExecutor.saveNetworkRepositoryJava(
         """
 package $repositoryPackage;
 
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.core.network.BaseNetworkRepository;
 import io.coderf.arklab.core.request.NoOpRequestUi;
 import ${ctx.appPackage}.api.ApiServiceHelper;
 
 $header
-public class $repositoryClass extends BaseNetworkRepository<BaseView> {
+public class $repositoryClass extends BaseNetworkRepository {
 
     private final ApiServiceHelper api;
 

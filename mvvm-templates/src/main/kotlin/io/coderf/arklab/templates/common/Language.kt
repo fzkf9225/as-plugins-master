@@ -3,9 +3,15 @@ package io.coderf.arklab.templates.common
 import com.android.tools.idea.wizard.template.EnumParameter
 import com.android.tools.idea.wizard.template.enumParameter
 
+/**
+ * 源码语言。枚举常量名保持 KOTLIN/JAVA（代码分支判断用），
+ * [toString] 返回首字母大写展示名，供向导 EnumWidget 显示为 Kotlin / Java。
+ */
 enum class SourceLanguage(val displayName: String) {
     KOTLIN("Kotlin"),
-    JAVA("Java"),
+    JAVA("Java");
+
+    override fun toString(): String = displayName
 }
 
 fun sourceLanguageParameter(): EnumParameter<SourceLanguage> =

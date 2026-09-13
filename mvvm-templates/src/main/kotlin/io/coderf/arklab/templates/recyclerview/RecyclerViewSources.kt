@@ -270,14 +270,9 @@ private fun RecipeExecutor.generateRecyclerViewJava(
 package $repositoryPackage;
 
 import io.coderf.arklab.common.base.BaseRepository;
-import io.coderf.arklab.common.base.BaseView;
 
 $header
-public class ${names.repositoryClass} extends BaseRepository<BaseView> {
-
-    public ${names.repositoryClass}(BaseView baseView) {
-        super(baseView);
-    }
+public class ${names.repositoryClass} extends BaseRepository {
 }
 """.trimIndent() + "\n",
         repositoryFile,
@@ -296,14 +291,13 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.coderf.arklab.common.base.BaseRecyclerViewModel;
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.bean.base.PageBean;
 import $beanPackage.${names.beanClass};
 import $repositoryPackage.${names.repositoryClass};
 
 $header
 @HiltViewModel
-public class ${names.viewModelClass} extends BaseRecyclerViewModel<${names.repositoryClass}, BaseView, ${names.beanClass}> {
+public class ${names.viewModelClass} extends BaseRecyclerViewModel<${names.repositoryClass}, ${names.beanClass}> {
 
     @Inject
     public ${names.viewModelClass}(@NonNull Application application) {
@@ -312,7 +306,7 @@ public class ${names.viewModelClass} extends BaseRecyclerViewModel<${names.repos
 
     @Override
     protected ${names.repositoryClass} createRepository() {
-        return new ${names.repositoryClass}(baseView);
+        return new ${names.repositoryClass}();
     }
 
     public void loadData(int mCurrentPage) {
@@ -389,10 +383,9 @@ private fun RecipeExecutor.generateRecyclerViewKt(
 package $repositoryPackage
 
 import io.coderf.arklab.common.base.BaseRepository
-import io.coderf.arklab.common.base.BaseView
 
 $ktHeader
-class ${names.repositoryClass}(baseView: BaseView) : BaseRepository<BaseView>(baseView)
+class ${names.repositoryClass} : BaseRepository()
 """.trimIndent() + "\n",
         repositoryFile,
     )
@@ -405,7 +398,6 @@ package $viewModelPackage
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.common.base.BaseRecyclerViewModel
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.bean.base.PageBean
 import $beanPackage.${names.beanClass}
 import $repositoryPackage.${names.repositoryClass}
@@ -414,9 +406,9 @@ import javax.inject.Inject
 $ktHeader
 @HiltViewModel
 class ${names.viewModelClass} @Inject constructor(application: Application) :
-    BaseRecyclerViewModel<${names.repositoryClass}, BaseView, ${names.beanClass}>(application) {
+    BaseRecyclerViewModel<${names.repositoryClass}, ${names.beanClass}>(application) {
 
-    override fun createRepository(): ${names.repositoryClass} = ${names.repositoryClass}(baseView)
+    override fun createRepository(): ${names.repositoryClass} = ${names.repositoryClass}()
 
     fun loadData(mCurrentPage: Int) {
         val pageBean = PageBean<${names.beanClass}>()

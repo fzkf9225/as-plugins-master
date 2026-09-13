@@ -130,16 +130,15 @@ package $viewModelPackage
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.common.base.BaseRepository
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.base.BaseViewModel
 import javax.inject.Inject
 
 ${FileHeader.kotlin()}
 @HiltViewModel
 class $viewModelClass @Inject constructor(application: Application) :
-    BaseViewModel<BaseRepository<BaseView>, BaseView>() {
+    BaseViewModel<BaseRepository>() {
 
-    override fun createRepository(): BaseRepository<BaseView>? = null
+    override fun createRepository(): BaseRepository? = null
 }
 """.trimIndent() + "\n",
             viewModelFile,
@@ -198,12 +197,11 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.coderf.arklab.common.base.BaseRepository;
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.base.BaseViewModel;
 
 $header
 @HiltViewModel
-public class $viewModelClass extends BaseViewModel<BaseRepository<BaseView>, BaseView> {
+public class $viewModelClass extends BaseViewModel<BaseRepository> {
 
     @Inject
     public $viewModelClass(@NonNull Application application) {
@@ -211,7 +209,7 @@ public class $viewModelClass extends BaseViewModel<BaseRepository<BaseView>, Bas
     }
 
     @Override
-    protected BaseRepository<BaseView> createRepository() {
+    protected BaseRepository createRepository() {
         return null;
     }
 }

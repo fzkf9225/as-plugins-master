@@ -191,7 +191,6 @@ package $viewModelPackage
 
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.base.BaseViewModel
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $repositoryPackage.$repositoryClass
@@ -202,7 +201,7 @@ ${FileHeader.kotlin()}
 class $viewModelClass @Inject constructor(
     application: Application,
     private val apiServiceHelper: ApiServiceHelper
-) : BaseViewModel<$repositoryClass, BaseView>(application) {
+) : BaseViewModel<$repositoryClass>(application) {
 
     override fun createRepository(): $repositoryClass = $repositoryClass(apiServiceHelper)
 }
@@ -214,14 +213,13 @@ class $viewModelClass @Inject constructor(
                 """
 package $repositoryPackage
 
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.core.network.BaseNetworkRepository
 import ${ctx.appPackage}.api.ApiServiceHelper
 
 ${FileHeader.kotlin()}
 class $repositoryClass(
     private val api: ApiServiceHelper
-) : BaseNetworkRepository<BaseView>(boundApiService = api)
+) : BaseNetworkRepository(boundApiService = api)
 """.trimIndent() + "\n",
                 repositoryFile,
             )
@@ -232,7 +230,6 @@ package $viewModelPackage
 
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.base.BaseViewModel
 import $repositoryPackage.$repositoryClass
 import javax.inject.Inject
@@ -240,9 +237,9 @@ import javax.inject.Inject
 ${FileHeader.kotlin()}
 @HiltViewModel
 class $viewModelClass @Inject constructor(application: Application) :
-    BaseViewModel<$repositoryClass, BaseView>() {
+    BaseViewModel<$repositoryClass>() {
 
-    override fun createRepository(): $repositoryClass = $repositoryClass(baseView)
+    override fun createRepository(): $repositoryClass = $repositoryClass()
 }
 """.trimIndent() + "\n",
                 viewModelFile,
@@ -253,10 +250,9 @@ class $viewModelClass @Inject constructor(application: Application) :
 package $repositoryPackage
 
 import io.coderf.arklab.common.base.BaseRepository
-import io.coderf.arklab.common.base.BaseView
 
 ${FileHeader.kotlin()}
-class $repositoryClass(baseView: BaseView) : BaseRepository<BaseView>(baseView)
+class $repositoryClass : BaseRepository()
 """.trimIndent() + "\n",
                 repositoryFile,
             )
@@ -315,14 +311,13 @@ import androidx.annotation.NonNull;
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.base.BaseViewModel;
 import ${ctx.appPackage}.api.ApiServiceHelper;
 import $repositoryPackage.$repositoryClass;
 
 $header
 @HiltViewModel
-public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
+public class $viewModelClass extends BaseViewModel<$repositoryClass> {
 
     private final ApiServiceHelper apiServiceHelper;
 
@@ -345,13 +340,12 @@ public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
             """
 package $repositoryPackage;
 
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.core.network.BaseNetworkRepository;
 import io.coderf.arklab.core.request.NoOpRequestUi;
 import ${ctx.appPackage}.api.ApiServiceHelper;
 
 $header
-public class $repositoryClass extends BaseNetworkRepository<BaseView> {
+public class $repositoryClass extends BaseNetworkRepository {
 
     private final ApiServiceHelper api;
 
@@ -375,13 +369,12 @@ import androidx.annotation.NonNull;
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.base.BaseViewModel;
 import $repositoryPackage.$repositoryClass;
 
 $header
 @HiltViewModel
-public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
+public class $viewModelClass extends BaseViewModel<$repositoryClass> {
 
     @Inject
     public $viewModelClass(@NonNull Application application) {
@@ -390,7 +383,7 @@ public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
 
     @Override
     protected $repositoryClass createRepository() {
-        return new $repositoryClass(baseView);
+        return new $repositoryClass();
     }
 }
 """.trimIndent() + "\n",
@@ -402,14 +395,9 @@ public class $viewModelClass extends BaseViewModel<$repositoryClass, BaseView> {
 package $repositoryPackage;
 
 import io.coderf.arklab.common.base.BaseRepository;
-import io.coderf.arklab.common.base.BaseView;
 
 $header
-public class $repositoryClass extends BaseRepository<BaseView> {
-
-    public $repositoryClass(BaseView baseView) {
-        super(baseView);
-    }
+public class $repositoryClass extends BaseRepository {
 }
 """.trimIndent() + "\n",
             repositoryFile,
