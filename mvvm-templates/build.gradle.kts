@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.coderf.arklab.plugins"
-version = "1.6.0"
+version = "2.0.0"
 
 kotlin {
     jvmToolchain(21)
@@ -44,17 +44,19 @@ intellijPlatform {
         }
 
         description = """
-            <p><b>ArkLab MVVM Templates</b> — Android Studio 原生模板扩展。</p>
-            <p>在 <code>New → Activity / Fragment</code> 中提供基于 ArkLab 的常用脚手架。</p>
-            <p><b>新版（Kotlin / Flow）</b>：<code>BaseNetworkRepository</code> /
-            <code>NetworkPagingRepository</code> / <code>NetworkFlowPagingViewModel</code></p>
+            <p><b>ArkLab MVVM Templates 2.0</b> — Android Studio 原生模板扩展。</p>
+            <p>对齐 <code>core-base ≥2.2</code> ViewBinding 双轨与 <code>BaseViewModel</code> 2.x（无 Repository 泛型 / 无 createRepository）。</p>
+            <p><b>默认 ViewBinding</b>：空壳 Activity / Fragment 继承 <code>BaseVb*</code>，布局无 <code>&lt;layout&gt;</code>。
+            需要 DataBinding（<code>@{}</code> / <code>&lt;variable&gt;</code>）时，生成后改为 <code>BaseActivity</code> /
+            <code>BaseFragment</code> 并手动包 <code>&lt;layout&gt;</code>。</p>
             <ul>
-              <li>Network Activity / Fragment 空白页</li>
-              <li>NetworkPaging 列表页</li>
-              <li>表单 Activity（BaseNetworkRepository）</li>
+              <li>BaseVbActivity / BaseVbFragment 空白页</li>
+              <li>Network Activity / Fragment（BaseNetworkRepository + 构造注入）</li>
+              <li>NetworkPaging 列表（NetworkFlowPagingViewModel + BaseVbPagingAdapter）</li>
+              <li>Room Activity / Fragment（RoomDataRepository + Entity/Dao 骨架）</li>
+              <li>RoomPaging 列表（RoomFlowPagingViewModel + RoomPagingRepository）</li>
+              <li>表单 Activity（ScrollView + CornerButton）</li>
             </ul>
-            <p><b>旧版</b>（RepositoryImpl / PagingRepositoryImpl / BaseRepository）仍保留，菜单名带「旧版」标注。</p>
-            <p>生成代码含统一类注释，并自动落到模块包路径下。</p>
         """.trimIndent()
     }
 

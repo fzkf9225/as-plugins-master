@@ -18,10 +18,11 @@ import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val baseMvvmActivityTemplate
     get() = template {
-        name = "BaseActivity 空白页（无网络仓库）"
+        name = "BaseVbActivity 空白页（ViewBinding）"
         description =
-            "基础空白 Activity + Hilt ViewModel（createRepository 返回 null，不含网络仓库）。需要网络请求请用 Network Activity（新版 BaseNetworkRepository）"
-        minApi = 24
+            "【推荐】BaseVbActivity + Hilt ViewModel（无仓库）。布局走 ViewBinding（无 <layout>）。" +
+                "需要网络请用 Network Activity；需要 DataBinding（@{} / <variable>）时生成后改为 BaseActivity 并包 <layout>"
+        minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
         screens = listOf(
@@ -40,7 +41,7 @@ val baseMvvmActivityTemplate
         val layoutName = stringParameter {
             name = "Layout Name"
             default = "activity_blank"
-            help = "DataBinding 布局文件名（不含 .xml）"
+            help = "ViewBinding 布局文件名（不含 .xml，无需 <layout>）"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { activityToLayout(activityClass.value) }
         }

@@ -16,11 +16,11 @@ import io.coderf.arklab.templates.common.ModuleContext
 
 val networkPagingFragmentTemplate
     get() = template {
-        name = "NetworkPaging Fragment（新版 Flow / NetworkPagingRepository）"
+        name = "NetworkPaging Fragment（Flow / BaseVbPagingAdapter）"
         description =
-            "【新版 Kotlin / Flow】BaseSmartPagingFragment + NetworkFlowPagingViewModel + NetworkPagingRepository。" +
-                "仅 Kotlin（Flow / suspend 不支持 Java），Bean / Adapter / Query / ViewModel / Repository 全部生成 Kotlin"
-        minApi = 24
+            "【仅 Kotlin】BaseSmartPagingFragment + NetworkFlowPagingViewModel + NetworkPagingRepository + BaseVbPagingAdapter。" +
+                "列表壳无 Binding；item 走 ViewBinding。item 若要用 @{}，生成后改 BasePagingAdapter 并包 <layout>"
+        minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
         screens = listOf(WizardUiContext.FragmentGallery, WizardUiContext.MenuEntry)
@@ -50,11 +50,11 @@ val networkPagingFragmentTemplate
 
 val networkPagingActivityTemplate
     get() = template {
-        name = "NetworkPaging Activity+Fragment（新版 Flow / NetworkPagingRepository）"
+        name = "NetworkPaging Activity+Fragment（Flow / BaseVb）"
         description =
-            "【新版 Kotlin / Flow】Host Activity + NetworkPaging Fragment 全套。" +
-                "仅 Kotlin，Bean / Adapter / Query / ViewModel / Repository 全部生成 Kotlin"
-        minApi = 24
+            "【仅 Kotlin】Host BaseVbActivity + NetworkPaging Fragment 全套。" +
+                "页面 / item 默认 ViewBinding；需 DataBinding 时生成后手动改基类并包 <layout>"
+        minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
         screens = listOf(WizardUiContext.ActivityGallery, WizardUiContext.MenuEntry)

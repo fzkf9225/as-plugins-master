@@ -3,6 +3,7 @@ package io.coderf.arklab.templates.network
 import com.android.tools.idea.wizard.template.ModuleTemplateData
 import com.android.tools.idea.wizard.template.RecipeExecutor
 import io.coderf.arklab.templates.common.FileHeader
+import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
 import io.coderf.arklab.templates.common.SourceLanguage
@@ -20,7 +21,7 @@ fun RecipeExecutor.networkActivityRecipe(
     val ctx = ModuleContext(moduleData, packageName)
     val featureName = Naming.featureFromActivity(activityClass)
     val viewModelClass = "${featureName}ViewModel"
-    val repositoryClass = "${featureName}RepositoryImpl"
+    val repositoryClass = "${featureName}Repository"
     val bindingClass = Naming.layoutToBindingClass(layoutName)
     val activityPackage = ctx.pkg("activity")
     val viewModelPackage = ctx.pkg("viewmodel")
@@ -44,16 +45,13 @@ package $activityPackage
 
 import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
-import ${ctx.appPackage}.R
 import ${ctx.appPackage}.databinding.$bindingClass
 import $viewModelPackage.$viewModelClass
-import io.coderf.arklab.common.base.BaseActivity
+import io.coderf.arklab.common.base.viewbinding.BaseVbActivity
 
 $ktHeader
 @AndroidEntryPoint
-class $activityClass : BaseActivity<$viewModelClass, $bindingClass>() {
-
-    override fun getLayoutId(): Int = R.layout.$layoutName
+class $activityClass : BaseVbActivity<$viewModelClass, $bindingClass>() {
 
     override fun setTitleBar(): String = "$activityTitle"
 
@@ -66,7 +64,7 @@ class $activityClass : BaseActivity<$viewModelClass, $bindingClass>() {
 """.trimIndent() + "\n",
             activityFile,
         )
-        saveNetworkViewModelKt(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, ctx, ktHeader)
+        saveNetworkViewModelKt(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, ktHeader)
         saveNetworkRepositoryKt(repositoryFile, repositoryPackage, repositoryClass, ctx, ktHeader)
     } else {
         val header = FileHeader.java()
@@ -77,19 +75,13 @@ package $activityPackage;
 import android.os.Bundle;
 
 import dagger.hilt.android.AndroidEntryPoint;
-import ${ctx.appPackage}.R;
 import ${ctx.appPackage}.databinding.$bindingClass;
 import $viewModelPackage.$viewModelClass;
-import io.coderf.arklab.common.base.BaseActivity;
+import io.coderf.arklab.common.base.viewbinding.BaseVbActivity;
 
 $header
 @AndroidEntryPoint
-public class $activityClass extends BaseActivity<$viewModelClass, $bindingClass> {
-
-    @Override
-    protected int getLayoutId() {
-        return R.layout.$layoutName;
-    }
+public class $activityClass extends BaseVbActivity<$viewModelClass, $bindingClass> {
 
     @Override
     public String setTitleBar() {
@@ -107,11 +99,11 @@ public class $activityClass extends BaseActivity<$viewModelClass, $bindingClass>
 """.trimIndent() + "\n",
             activityFile,
         )
-        saveNetworkViewModelJava(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, ctx, header)
+        saveNetworkViewModelJava(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, header)
         saveNetworkRepositoryJava(repositoryFile, repositoryPackage, repositoryClass, ctx, header)
     }
 
-    saveBlankLayout(layoutFile)
+    save(Layouts.blankFrame(), layoutFile)
 
     registerActivity(ctx.manifestOut, "$activityPackage.$activityClass")
     open(activityFile)
@@ -130,7 +122,7 @@ fun RecipeExecutor.networkFragmentRecipe(
     val ctx = ModuleContext(moduleData, packageName)
     val feature = Naming.featureFromFragment(fragmentClass)
     val viewModelClass = "${feature}ViewModel"
-    val repositoryClass = "${feature}RepositoryImpl"
+    val repositoryClass = "${feature}Repository"
     val bindingClass = Naming.layoutToBindingClass(layoutName)
     val fragmentPackage = ctx.pkg("fragment")
     val viewModelPackage = ctx.pkg("viewmodel")
@@ -154,14 +146,13 @@ package $fragmentPackage
 
 import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
-import ${ctx.appPackage}.R
 import ${ctx.appPackage}.databinding.$bindingClass
 import $viewModelPackage.$viewModelClass
-import io.coderf.arklab.common.base.BaseFragment
+import io.coderf.arklab.common.base.viewbinding.BaseVbFragment
 
 $ktHeader
 @AndroidEntryPoint
-class $fragmentClass : BaseFragment<$viewModelClass, $bindingClass>() {
+class $fragmentClass : BaseVbFragment<$viewModelClass, $bindingClass>() {
 
     companion object {
         @JvmStatic
@@ -170,8 +161,6 @@ class $fragmentClass : BaseFragment<$viewModelClass, $bindingClass>() {
             return $fragmentClass().apply { arguments = args }
         }
     }
-
-    override fun getLayoutId(): Int = R.layout.$layoutName
 
     override fun initView(savedInstanceState: Bundle?) {
     }
@@ -182,7 +171,7 @@ class $fragmentClass : BaseFragment<$viewModelClass, $bindingClass>() {
 """.trimIndent() + "\n",
             fragmentFile,
         )
-        saveNetworkViewModelKt(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, ctx, ktHeader)
+        saveNetworkViewModelKt(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, ktHeader)
         saveNetworkRepositoryKt(repositoryFile, repositoryPackage, repositoryClass, ctx, ktHeader)
     } else {
         val header = FileHeader.java()
@@ -193,25 +182,19 @@ package $fragmentPackage;
 import android.os.Bundle;
 
 import dagger.hilt.android.AndroidEntryPoint;
-import ${ctx.appPackage}.R;
 import ${ctx.appPackage}.databinding.$bindingClass;
 import $viewModelPackage.$viewModelClass;
-import io.coderf.arklab.common.base.BaseFragment;
+import io.coderf.arklab.common.base.viewbinding.BaseVbFragment;
 
 $header
 @AndroidEntryPoint
-public class $fragmentClass extends BaseFragment<$viewModelClass, $bindingClass> {
+public class $fragmentClass extends BaseVbFragment<$viewModelClass, $bindingClass> {
 
     public static $fragmentClass newInstance() {
         Bundle args = new Bundle();
         $fragmentClass fragment = new $fragmentClass();
         fragment.setArguments(args);
         return fragment;
-    }
-
-    @Override
-    protected int getLayoutId() {
-        return R.layout.$layoutName;
     }
 
     @Override
@@ -225,11 +208,11 @@ public class $fragmentClass extends BaseFragment<$viewModelClass, $bindingClass>
 """.trimIndent() + "\n",
             fragmentFile,
         )
-        saveNetworkViewModelJava(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, ctx, header)
+        saveNetworkViewModelJava(viewModelFile, viewModelPackage, repositoryPackage, viewModelClass, repositoryClass, header)
         saveNetworkRepositoryJava(repositoryFile, repositoryPackage, repositoryClass, ctx, header)
     }
 
-    saveBlankLayout(layoutFile)
+    save(Layouts.blankFrame(), layoutFile)
 
     open(fragmentFile)
     open(viewModelFile)
@@ -243,7 +226,6 @@ private fun RecipeExecutor.saveNetworkViewModelKt(
     repositoryPackage: String,
     viewModelClass: String,
     repositoryClass: String,
-    ctx: ModuleContext,
     ktHeader: String,
 ) {
     save(
@@ -253,7 +235,6 @@ package $viewModelPackage
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.common.base.BaseViewModel
-import ${ctx.appPackage}.api.ApiServiceHelper
 import $repositoryPackage.$repositoryClass
 import javax.inject.Inject
 
@@ -261,10 +242,14 @@ $ktHeader
 @HiltViewModel
 class $viewModelClass @Inject constructor(
     application: Application,
-    private val apiServiceHelper: ApiServiceHelper
-) : BaseViewModel<$repositoryClass>(application) {
+    private val repository: $repositoryClass,
+) : BaseViewModel(application) {
 
-    override fun createRepository(): $repositoryClass = $repositoryClass(apiServiceHelper)
+    // 示例：
+    // fun load(id: String) {
+    //     launchRequest(flow = { repository.load(id) }) { data ->
+    //     }
+    // }
 }
 """.trimIndent() + "\n",
         viewModelFile,
@@ -284,11 +269,16 @@ package $repositoryPackage
 
 import io.coderf.arklab.core.network.BaseNetworkRepository
 import ${ctx.appPackage}.api.ApiServiceHelper
+import javax.inject.Inject
 
 $ktHeader
-class $repositoryClass(
-    private val api: ApiServiceHelper
-) : BaseNetworkRepository(boundApiService = api)
+class $repositoryClass @Inject constructor(
+    private val api: ApiServiceHelper,
+) : BaseNetworkRepository(boundApiService = api) {
+
+    // 示例：
+    // fun load(id: String): Flow<RequestResult<Xxx>> = request { api.getXxx(id) }
+}
 """.trimIndent() + "\n",
         repositoryFile,
     )
@@ -300,7 +290,6 @@ private fun RecipeExecutor.saveNetworkViewModelJava(
     repositoryPackage: String,
     viewModelClass: String,
     repositoryClass: String,
-    ctx: ModuleContext,
     header: String,
 ) {
     save(
@@ -315,25 +304,21 @@ import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.coderf.arklab.common.base.BaseViewModel;
-import ${ctx.appPackage}.api.ApiServiceHelper;
 import $repositoryPackage.$repositoryClass;
 
 $header
 @HiltViewModel
-public class $viewModelClass extends BaseViewModel<$repositoryClass> {
+public class $viewModelClass extends BaseViewModel {
 
-    private final ApiServiceHelper apiServiceHelper;
+    private final $repositoryClass repository;
 
     @Inject
-    public $viewModelClass(@NonNull Application application, ApiServiceHelper apiServiceHelper) {
+    public $viewModelClass(@NonNull Application application, $repositoryClass repository) {
         super(application);
-        this.apiServiceHelper = apiServiceHelper;
+        this.repository = repository;
     }
 
-    @Override
-    protected $repositoryClass createRepository() {
-        return new $repositoryClass(apiServiceHelper);
-    }
+    // 示例：launchRequest(flow = { repository.load(id) }, onSuccess = data -> { ... });
 }
 """.trimIndent() + "\n",
         viewModelFile,
@@ -351,8 +336,10 @@ private fun RecipeExecutor.saveNetworkRepositoryJava(
         """
 package $repositoryPackage;
 
+import javax.inject.Inject;
+
+import io.coderf.arklab.common.impl.DefaultExceptionConverter;
 import io.coderf.arklab.core.network.BaseNetworkRepository;
-import io.coderf.arklab.core.request.NoOpRequestUi;
 import ${ctx.appPackage}.api.ApiServiceHelper;
 
 $header
@@ -360,31 +347,16 @@ public class $repositoryClass extends BaseNetworkRepository {
 
     private final ApiServiceHelper api;
 
+    @Inject
     public $repositoryClass(ApiServiceHelper api) {
-        super(NoOpRequestUi.INSTANCE, null, api);
+        // Kotlin 默认参数对 Java 不可见，需显式传 tokenRefresher / exceptionConverter
+        super(api, null, new DefaultExceptionConverter());
         this.api = api;
     }
+
+    // 示例：return request(() -> api.getXxx(id));
 }
 """.trimIndent() + "\n",
         repositoryFile,
-    )
-}
-
-private fun RecipeExecutor.saveBlankLayout(layoutFile: File) {
-    save(
-        """
-<?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <data>
-    </data>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/default_background" />
-</layout>
-""".trimIndent() + "\n",
-        layoutFile,
     )
 }

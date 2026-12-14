@@ -19,10 +19,11 @@ import io.coderf.arklab.templates.common.sourceLanguageParameter
 
 val networkActivityTemplate
     get() = template {
-        name = "Network Activity 空白页（新版 BaseNetworkRepository）"
+        name = "Network Activity 空白页（BaseVb + BaseNetworkRepository）"
         description =
-            "【新版】BaseActivity + Hilt ViewModel + BaseNetworkRepository。可选择 Kotlin / Java，同一模板内不混用语言"
-        minApi = 24
+            "BaseVbActivity + Hilt ViewModel（构造注入仓库）+ BaseNetworkRepository。" +
+                "布局走 ViewBinding；需 DataBinding 时生成后改 BaseActivity 并包 <layout>"
+        minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
         screens = listOf(WizardUiContext.ActivityGallery, WizardUiContext.MenuEntry)
@@ -37,7 +38,7 @@ val networkActivityTemplate
         val layoutName = stringParameter {
             name = "Layout Name"
             default = "activity_blank"
-            help = "DataBinding 布局文件名（不含 .xml）"
+            help = "ViewBinding 布局文件名（不含 .xml）"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { activityToLayout(activityClass.value) }
         }
@@ -74,10 +75,11 @@ val networkActivityTemplate
 
 val networkFragmentTemplate
     get() = template {
-        name = "Network Fragment 空白页（新版 BaseNetworkRepository）"
+        name = "Network Fragment 空白页（BaseVb + BaseNetworkRepository）"
         description =
-            "【新版】BaseFragment + Hilt ViewModel + BaseNetworkRepository。可选择 Kotlin / Java，同一模板内不混用语言"
-        minApi = 24
+            "BaseVbFragment + Hilt ViewModel（构造注入仓库）+ BaseNetworkRepository。" +
+                "布局走 ViewBinding；需 DataBinding 时生成后改 BaseFragment 并包 <layout>"
+        minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
         screens = listOf(WizardUiContext.FragmentGallery, WizardUiContext.MenuEntry)
@@ -92,6 +94,7 @@ val networkFragmentTemplate
         val layoutName = stringParameter {
             name = "Layout Name"
             default = "fragment_blank"
+            help = "ViewBinding 布局文件名（不含 .xml）"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { "fragment_${classToResource(fragmentClass.value.removeSuffix("Fragment"))}" }
         }

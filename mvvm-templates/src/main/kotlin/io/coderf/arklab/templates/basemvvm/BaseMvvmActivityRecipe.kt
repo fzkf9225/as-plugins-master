@@ -3,6 +3,7 @@ package io.coderf.arklab.templates.basemvvm
 import com.android.tools.idea.wizard.template.ModuleTemplateData
 import com.android.tools.idea.wizard.template.RecipeExecutor
 import io.coderf.arklab.templates.common.FileHeader
+import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
 import io.coderf.arklab.templates.common.SourceLanguage
@@ -35,22 +36,20 @@ fun RecipeExecutor.baseMvvmActivityRecipe(
     val layoutFile = File(ctx.resOut, "layout${File.separator}$layoutName.xml")
 
     if (language == SourceLanguage.KOTLIN) {
+        val ktHeader = FileHeader.kotlin()
         save(
             """
 package $activityPackage
 
 import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
-import ${ctx.appPackage}.R
 import ${ctx.appPackage}.databinding.$bindingClass
 import $viewModelPackage.$viewModelClass
-import io.coderf.arklab.common.base.BaseActivity
+import io.coderf.arklab.common.base.viewbinding.BaseVbActivity
 
-${FileHeader.kotlin()}
+$ktHeader
 @AndroidEntryPoint
-class $activityClass : BaseActivity<$viewModelClass, $bindingClass>() {
-
-    override fun getLayoutId(): Int = R.layout.$layoutName
+class $activityClass : BaseVbActivity<$viewModelClass, $bindingClass>() {
 
     override fun setTitleBar(): String = "$activityTitle"
 
@@ -70,18 +69,14 @@ package $viewModelPackage
 
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.coderf.arklab.common.base.BaseRepository
-import io.coderf.arklab.common.base.BaseView
 import io.coderf.arklab.common.base.BaseViewModel
 import javax.inject.Inject
 
-${FileHeader.kotlin()}
+$ktHeader
 @HiltViewModel
-class $viewModelClass @Inject constructor(application: Application) :
-    BaseViewModel<BaseRepository<BaseView>, BaseView>() {
-
-    override fun createRepository(): BaseRepository<BaseView>? = null
-}
+class $viewModelClass @Inject constructor(
+    application: Application,
+) : BaseViewModel(application)
 """.trimIndent() + "\n",
             viewModelFile,
         )
@@ -94,19 +89,13 @@ package $activityPackage;
 import android.os.Bundle;
 
 import dagger.hilt.android.AndroidEntryPoint;
-import ${ctx.appPackage}.R;
 import ${ctx.appPackage}.databinding.$bindingClass;
 import $viewModelPackage.$viewModelClass;
-import io.coderf.arklab.common.base.BaseActivity;
+import io.coderf.arklab.common.base.viewbinding.BaseVbActivity;
 
 $header
 @AndroidEntryPoint
-public class $activityClass extends BaseActivity<$viewModelClass, $bindingClass> {
-
-    @Override
-    protected int getLayoutId() {
-        return R.layout.$layoutName;
-    }
+public class $activityClass extends BaseVbActivity<$viewModelClass, $bindingClass> {
 
     @Override
     public String setTitleBar() {
@@ -136,22 +125,15 @@ import androidx.annotation.NonNull;
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
-import io.coderf.arklab.common.base.BaseRepository;
-import io.coderf.arklab.common.base.BaseView;
 import io.coderf.arklab.common.base.BaseViewModel;
 
 $header
 @HiltViewModel
-public class $viewModelClass extends BaseViewModel<BaseRepository<BaseView>, BaseView> {
+public class $viewModelClass extends BaseViewModel {
 
     @Inject
     public $viewModelClass(@NonNull Application application) {
         super(application);
-    }
-
-    @Override
-    protected BaseRepository<BaseView> createRepository() {
-        return null;
     }
 }
 """.trimIndent() + "\n",
@@ -159,22 +141,7 @@ public class $viewModelClass extends BaseViewModel<BaseRepository<BaseView>, Bas
         )
     }
 
-    save(
-        """
-<?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <data>
-    </data>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/default_background" />
-</layout>
-""".trimIndent() + "\n",
-        layoutFile,
-    )
+    save(Layouts.blankFrame(), layoutFile)
 
     registerActivity(ctx.manifestOut, "$activityPackage.$activityClass")
     open(activityFile)

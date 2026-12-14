@@ -1,7 +1,6 @@
-package io.coderf.arklab.templates.recyclerview
+package io.coderf.arklab.templates.roompaging
 
 import com.android.tools.idea.wizard.template.Category
-import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -14,14 +13,14 @@ import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.ModuleContext
-import io.coderf.arklab.templates.common.sourceLanguageParameter
 
-val recyclerViewFragmentTemplate
+val roomPagingFragmentTemplate
     get() = template {
-        name = "BaseRecyclerView Fragment（旧版 BaseRepository）"
+        name = "RoomPaging Fragment（Flow / RoomFlowPagingViewModel）"
         description =
-            "【旧版】BaseRecyclerViewFragment + BaseRepository 本地列表脚手架。网络分页请用 NetworkPaging Fragment（新版 Flow）"
-        minApi = 24
+            "【仅 Kotlin】BaseSmartPagingFragment + RoomFlowPagingViewModel + RoomPagingRepository + BaseVbPagingAdapter。" +
+                "起始页默认 0。需自行：Entity 加入 @Database、ksp room-processor、Hilt 提供 Dao"
+        minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
         screens = listOf(WizardUiContext.FragmentGallery, WizardUiContext.MenuEntry)
@@ -29,34 +28,33 @@ val recyclerViewFragmentTemplate
 
         val featureName = stringParameter {
             name = "Feature Name"
-            default = "Blank"
+            default = "Local"
+            help = "不含 Fragment 后缀；同时用于 Entity / Dao / Repository 名"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
-        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             PackageNameWidget(packageName),
-            EnumWidget(language),
         )
 
         recipe = { data: TemplateData ->
-            generateRecyclerViewStack(
+            generateRoomPagingStack(
                 ctx = ModuleContext(data as ModuleTemplateData, packageName.value),
-                names = RecyclerNames(featureName.value),
+                names = RoomPagingNames(featureName.value),
                 includeActivity = false,
                 activityTitle = featureName.value,
-                language = language.value,
             )
         }
     }
 
-val recyclerViewActivityTemplate
+val roomPagingActivityTemplate
     get() = template {
-        name = "BaseRecyclerView Activity+Fragment（旧版 BaseRepository）"
+        name = "RoomPaging Activity+Fragment（Flow / BaseVb）"
         description =
-            "【旧版】Host Activity + BaseRecyclerView Fragment 全套（BaseRepository）。网络分页请用 NetworkPaging Activity+Fragment"
-        minApi = 24
+            "【仅 Kotlin】Host BaseVbActivity + RoomPaging Fragment 全套（RoomFlowPagingViewModel）。" +
+                "需自行：Entity 加入 @Database、ksp room-processor、Hilt 提供 Dao"
+        minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
         screens = listOf(WizardUiContext.ActivityGallery, WizardUiContext.MenuEntry)
@@ -64,31 +62,29 @@ val recyclerViewActivityTemplate
 
         val featureName = stringParameter {
             name = "Feature Name"
-            default = "Blank"
+            default = "Local"
+            help = "不含 Activity 后缀"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
         val activityTitle = stringParameter {
             name = "Title Bar"
-            default = "Blank"
+            default = "Local"
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { featureName.value }
         }
-        val language = sourceLanguageParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
-            EnumWidget(language)
         )
 
         recipe = { data: TemplateData ->
-            generateRecyclerViewStack(
+            generateRoomPagingStack(
                 ctx = ModuleContext(data as ModuleTemplateData, packageName.value),
-                names = RecyclerNames(featureName.value),
+                names = RoomPagingNames(featureName.value),
                 includeActivity = true,
                 activityTitle = activityTitle.value,
-                language = language.value,
             )
         }
     }

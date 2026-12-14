@@ -16,6 +16,7 @@ import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.FileHeader
+import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
 import io.coderf.arklab.templates.common.SourceLanguage
@@ -24,10 +25,11 @@ import java.io.File
 
 val baseFragmentTemplate
     get() = template {
-        name = "BaseFragment 空白页（无网络仓库）"
+        name = "BaseVbFragment 空白页（ViewBinding）"
         description =
-            "基础空白 Fragment（含 newInstance）+ ViewModel（createRepository 返回 null）。需要网络请求请用 Network Fragment（新版 BaseNetworkRepository）"
-        minApi = 24
+            "【推荐】BaseVbFragment（含 newInstance）+ Hilt ViewModel（无仓库）。布局走 ViewBinding。" +
+                "需要网络请用 Network Fragment；需要 DataBinding 时生成后改为 BaseFragment 并包 <layout>"
+        minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
         screens = listOf(WizardUiContext.FragmentGallery, WizardUiContext.MenuEntry)
@@ -42,6 +44,7 @@ val baseFragmentTemplate
         val layoutName = stringParameter {
             name = "Layout Name"
             default = "fragment_blank"
+            help = "ViewBinding 布局文件名（不含 .xml，无需 <layout>）"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { "fragment_${classToResource(fragmentClass.value.removeSuffix("Fragment"))}" }
         }
@@ -88,20 +91,20 @@ fun RecipeExecutor.baseFragmentRecipe(
     val layoutFile = File(ctx.resOut, "layout${File.separator}$layoutName.xml")
 
     if (language == SourceLanguage.KOTLIN) {
+        val ktHeader = FileHeader.kotlin()
         save(
             """
 package $fragmentPackage
 
 import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
-import ${ctx.appPackage}.R
 import ${ctx.appPackage}.databinding.$bindingClass
 import $viewModelPackage.$viewModelClass
-import io.coderf.arklab.common.base.BaseFragment
+import io.coderf.arklab.common.base.viewbinding.BaseVbFragment
 
-${FileHeader.kotlin()}
+$ktHeader
 @AndroidEntryPoint
-class $fragmentClass : BaseFragment<$viewModelClass, $bindingClass>() {
+class $fragmentClass : BaseVbFragment<$viewModelClass, $bindingClass>() {
 
     companion object {
         @JvmStatic
@@ -110,8 +113,6 @@ class $fragmentClass : BaseFragment<$viewModelClass, $bindingClass>() {
             return $fragmentClass().apply { arguments = args }
         }
     }
-
-    override fun getLayoutId(): Int = R.layout.$layoutName
 
     override fun initView(savedInstanceState: Bundle?) {
     }
@@ -129,17 +130,14 @@ package $viewModelPackage
 
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.coderf.arklab.common.base.BaseRepository
 import io.coderf.arklab.common.base.BaseViewModel
 import javax.inject.Inject
 
-${FileHeader.kotlin()}
+$ktHeader
 @HiltViewModel
-class $viewModelClass @Inject constructor(application: Application) :
-    BaseViewModel<BaseRepository>() {
-
-    override fun createRepository(): BaseRepository? = null
-}
+class $viewModelClass @Inject constructor(
+    application: Application,
+) : BaseViewModel(application)
 """.trimIndent() + "\n",
             viewModelFile,
         )
@@ -152,25 +150,19 @@ package $fragmentPackage;
 import android.os.Bundle;
 
 import dagger.hilt.android.AndroidEntryPoint;
-import ${ctx.appPackage}.R;
 import ${ctx.appPackage}.databinding.$bindingClass;
 import $viewModelPackage.$viewModelClass;
-import io.coderf.arklab.common.base.BaseFragment;
+import io.coderf.arklab.common.base.viewbinding.BaseVbFragment;
 
 $header
 @AndroidEntryPoint
-public class $fragmentClass extends BaseFragment<$viewModelClass, $bindingClass> {
+public class $fragmentClass extends BaseVbFragment<$viewModelClass, $bindingClass> {
 
     public static $fragmentClass newInstance() {
         Bundle args = new Bundle();
         $fragmentClass fragment = new $fragmentClass();
         fragment.setArguments(args);
         return fragment;
-    }
-
-    @Override
-    protected int getLayoutId() {
-        return R.layout.$layoutName;
     }
 
     @Override
@@ -196,21 +188,15 @@ import androidx.annotation.NonNull;
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
-import io.coderf.arklab.common.base.BaseRepository;
 import io.coderf.arklab.common.base.BaseViewModel;
 
 $header
 @HiltViewModel
-public class $viewModelClass extends BaseViewModel<BaseRepository> {
+public class $viewModelClass extends BaseViewModel {
 
     @Inject
     public $viewModelClass(@NonNull Application application) {
         super(application);
-    }
-
-    @Override
-    protected BaseRepository createRepository() {
-        return null;
     }
 }
 """.trimIndent() + "\n",
@@ -218,22 +204,7 @@ public class $viewModelClass extends BaseViewModel<BaseRepository> {
         )
     }
 
-    save(
-        """
-<?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <data>
-    </data>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/default_background" />
-</layout>
-""".trimIndent() + "\n",
-        layoutFile,
-    )
+    save(Layouts.blankFrame(), layoutFile)
 
     open(fragmentFile)
     open(viewModelFile)

@@ -2,6 +2,7 @@ package io.coderf.arklab.templates.networkpaging
 
 import com.android.tools.idea.wizard.template.RecipeExecutor
 import io.coderf.arklab.templates.common.FileHeader
+import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
 import io.coderf.arklab.templates.common.registerActivity
@@ -12,7 +13,7 @@ data class NetworkPagingNames(
     val fragmentClass: String = "${feature}Fragment",
     val activityClass: String = "${feature}Activity",
     val viewModelClass: String = "${feature}ViewModel",
-    val repositoryClass: String = "${feature}RepositoryImpl",
+    val repositoryClass: String = "${feature}Repository",
     val adapterClass: String = "${feature}Adapter",
     val beanClass: String = "${feature}Bean",
     val queryClass: String = "${feature}Query",
@@ -73,49 +74,32 @@ class ${names.queryClass} : PagingQuery()
     )
 
     val itemLayoutFile = File(ctx.resOut, "layout${File.separator}${names.itemLayout}.xml")
-    save(
-        """
-<?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <data>
-        <variable
-            name="item"
-            type="$beanPackage.${names.beanClass}" />
-    </data>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:background="@color/white" />
-</layout>
-""".trimIndent() + "\n",
-        itemLayoutFile,
-    )
+    save(Layouts.blankItemFrame(), itemLayoutFile)
 
     val adapterFile = File(ctx.dir("adapter"), "${names.adapterClass}.kt")
     save(
         """
 package $adapterPackage
 
-import ${ctx.appPackage}.BR
-import ${ctx.appPackage}.R
 import ${ctx.appPackage}.databinding.$itemBinding
 import $beanPackage.${names.beanClass}
-import io.coderf.arklab.common.base.BasePagingAdapter
 import io.coderf.arklab.common.base.BaseViewHolder
 import io.coderf.arklab.common.base.DefaultDiffCallback
+import io.coderf.arklab.common.base.viewbinding.BaseVbPagingAdapter
 
 $ktHeader
-class ${names.adapterClass} : BasePagingAdapter<${names.beanClass}, $itemBinding>(DefaultDiffCallback()) {
+class ${names.adapterClass} :
+    BaseVbPagingAdapter<${names.beanClass}, $itemBinding>(DefaultDiffCallback()) {
 
-    override fun onBindHolder(holder: BaseViewHolder<$itemBinding>, item: ${names.beanClass}, pos: Int) {
-        holder.binding.setVariable(BR.item, item)
-        holder.binding.executePendingBindings()
+    override fun onBindHolder(
+        holder: BaseViewHolder<$itemBinding>,
+        item: ${names.beanClass}?,
+        pos: Int,
+    ) {
+        if (item == null) return
+        // 示例：holder.binding.tvTitle.text = item.title
+        // 若 item 布局要用 @{} / <variable>，改为 BasePagingAdapter 并给 item XML 包 <layout>
     }
-
-    override fun getLayoutId(): Int = R.layout.${names.itemLayout}
 }
 """.trimIndent() + "\n",
         adapterFile,
@@ -130,18 +114,17 @@ import io.coderf.arklab.core.network.NetworkPagingRepository
 import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
 import $beanPackage.${names.queryClass}
+import javax.inject.Inject
 
 $ktHeader
-class ${names.repositoryClass}(
-    private val api: ApiServiceHelper
-) : NetworkPagingRepository<${names.beanClass}, ${names.queryClass}>(
-    boundApiService = api
-) {
+class ${names.repositoryClass} @Inject constructor(
+    private val api: ApiServiceHelper,
+) : NetworkPagingRepository<${names.beanClass}, ${names.queryClass}>(api) {
 
     override suspend fun fetchPage(
         page: Int,
         pageSize: Int,
-        query: ${names.queryClass}
+        query: ${names.queryClass},
     ): List<${names.beanClass}> {
         return emptyList()
     }
@@ -158,7 +141,6 @@ package $viewModelPackage
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.core.network.NetworkFlowPagingViewModel
-import ${ctx.appPackage}.api.ApiServiceHelper
 import $beanPackage.${names.beanClass}
 import $beanPackage.${names.queryClass}
 import $repositoryPackage.${names.repositoryClass}
@@ -168,14 +150,11 @@ $ktHeader
 @HiltViewModel
 class ${names.viewModelClass} @Inject constructor(
     application: Application,
-    private val apiServiceHelper: ApiServiceHelper
-) : NetworkFlowPagingViewModel<${names.repositoryClass}, ${names.beanClass}, ${names.queryClass}>(
-    application
+    repository: ${names.repositoryClass},
+) : NetworkFlowPagingViewModel<${names.beanClass}, ${names.queryClass}>(
+    application,
+    repository,
 ) {
-
-    override fun createRepository(): ${names.repositoryClass} {
-        return ${names.repositoryClass}(apiServiceHelper)
-    }
 
     override fun createPagingQuery(): ${names.queryClass} = ${names.queryClass}()
 }
@@ -194,7 +173,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.coderf.arklab.common.base.BaseSmartPagingFragment
-import io.coderf.arklab.common.databinding.BaseSmartPagingBinding
 import $adapterPackage.${names.adapterClass}
 import $beanPackage.${names.beanClass}
 import $viewModelPackage.${names.viewModelClass}
@@ -203,7 +181,7 @@ import kotlinx.coroutines.launch
 $ktHeader
 @AndroidEntryPoint
 class ${names.fragmentClass} :
-    BaseSmartPagingFragment<${names.viewModelClass}, BaseSmartPagingBinding, ${names.beanClass}>() {
+    BaseSmartPagingFragment<${names.viewModelClass}, ${names.beanClass}>() {
 
     override fun getRecyclerAdapter() = ${names.adapterClass}()
 
@@ -233,16 +211,13 @@ package $activityPackage
 
 import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
-import ${ctx.appPackage}.R
 import ${ctx.appPackage}.databinding.$activityBinding
-import io.coderf.arklab.common.base.BaseActivity
+import io.coderf.arklab.common.base.viewbinding.BaseVbActivity
 import io.coderf.arklab.common.viewmodel.EmptyViewModel
 
 $ktHeader
 @AndroidEntryPoint
-class ${names.activityClass} : BaseActivity<EmptyViewModel, $activityBinding>() {
-
-    override fun getLayoutId(): Int = R.layout.${names.activityLayout}
+class ${names.activityClass} : BaseVbActivity<EmptyViewModel, $activityBinding>() {
 
     override fun setTitleBar(): String = "$activityTitle"
 
@@ -257,45 +232,22 @@ class ${names.activityClass} : BaseActivity<EmptyViewModel, $activityBinding>() 
         )
 
         save(
-            """
-<?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools">
-
-    <data>
-    </data>
-
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/${names.fragmentContainerId}"
-        android:name="androidx.navigation.fragment.NavHostFragment"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/default_background"
-        app:defaultNavHost="true"
-        app:navGraph="@navigation/${names.navGraph}"
-        tools:context=".activity.${names.activityClass}" />
-</layout>
-""".trimIndent() + "\n",
+            Layouts.navHostActivity(
+                fragmentContainerId = names.fragmentContainerId,
+                navGraph = names.navGraph,
+                activityClass = names.activityClass,
+            ),
             activityLayoutFile,
         )
 
         save(
-            """
-<?xml version="1.0" encoding="utf-8"?>
-<navigation xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/${names.navGraph}"
-    app:startDestination="@+id/${names.navFragmentId}">
-
-    <fragment
-        android:id="@+id/${names.navFragmentId}"
-        android:name="$fragmentPackage.${names.fragmentClass}"
-        android:label="${names.feature}"
-        tools:layout="@layout/base_smart_paging" />
-</navigation>
-""".trimIndent() + "\n",
+            Layouts.navGraph(
+                navGraphId = names.navGraph,
+                navFragmentId = names.navFragmentId,
+                fragmentFqn = "$fragmentPackage.${names.fragmentClass}",
+                label = names.feature,
+                toolsLayout = "base_smart_paging",
+            ),
             navFile,
         )
 
