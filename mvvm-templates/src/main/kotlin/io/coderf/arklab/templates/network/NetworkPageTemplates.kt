@@ -19,7 +19,7 @@ import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val networkActivityTemplate
     get() = template {
-        name = "网络请求 Activity"
+        name = "ArkLab｜网络请求 Activity"
         description =
             "生成带网络仓库的 Activity：页面、ViewModel、BaseNetworkRepository 和空白布局。" +
                 "请求结果默认不自动画到界面；如果要把接口数据写进本页状态并在 render() 里刷新控件，请勾选「生成同名 UiState」。" +
@@ -76,7 +76,7 @@ val networkActivityTemplate
 
 val networkFragmentTemplate
     get() = template {
-        name = "网络请求 Fragment"
+        name = "ArkLab｜网络请求 Fragment"
         description =
             "生成带网络仓库的 Fragment：页面、ViewModel、BaseNetworkRepository 和空白布局。" +
                 "需要把接口数据画到界面时，请勾选「生成同名 UiState」。布局默认 ViewBinding。"

@@ -18,7 +18,7 @@ import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val networkPagingFragmentTemplate
     get() = template {
-        name = "网络分页列表 Fragment"
+        name = "ArkLab｜网络分页列表 Fragment"
         description =
             "生成可下拉刷新、上拉加载更多的网络列表 Fragment。列表数据走 dataFlow，默认使用 EmptyUiState。" +
                 "如果还要记录选中行、筛选条件等非列表字段，请勾选「生成同名 UiState」，页面会重写 render()。" +
@@ -56,7 +56,7 @@ val networkPagingFragmentTemplate
 
 val networkPagingActivityTemplate
     get() = template {
-        name = "网络分页列表（含宿主 Activity）"
+        name = "ArkLab｜网络分页列表（含宿主 Activity）"
         description =
             "生成宿主 Activity + 网络分页 Fragment 全套。Activity 只负责标题栏和承载列表，列表状态在 Fragment 的 ViewModel 里。" +
                 "需要选中行、筛选等业务字段时，勾选「生成同名 UiState」。"

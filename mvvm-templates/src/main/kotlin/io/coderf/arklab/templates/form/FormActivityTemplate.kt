@@ -22,7 +22,7 @@ import java.io.File
 
 val formActivityTemplate
     get() = template {
-        name = "表单提交页"
+        name = "ArkLab｜表单提交页"
         description =
             "生成带滚动区域和底部「提交」按钮的表单 Activity，并附带网络仓库。" +
                 "适合填写资料后点提交。本模板不额外生成 UiState；若提交结果需要回显到界面，生成后再自行补本页状态和 render()。" +

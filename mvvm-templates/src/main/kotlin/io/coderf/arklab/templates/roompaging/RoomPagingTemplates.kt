@@ -18,7 +18,7 @@ import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val roomPagingFragmentTemplate
     get() = template {
-        name = "本地 Room 分页列表 Fragment"
+        name = "ArkLab｜本地 Room 分页列表 Fragment"
         description =
             "生成本地数据库分页列表：可下拉刷新、上拉加载更多，起始页默认从 0 开始。列表数据走 dataFlow，默认使用 EmptyUiState。" +
                 "如果还要记录选中行、筛选条件等非列表字段，请勾选「生成同名 UiState」。" +
@@ -56,7 +56,7 @@ val roomPagingFragmentTemplate
 
 val roomPagingActivityTemplate
     get() = template {
-        name = "本地 Room 分页列表（含宿主 Activity）"
+        name = "ArkLab｜本地 Room 分页列表（含宿主 Activity）"
         description =
             "生成宿主 Activity + 本地 Room 分页 Fragment 全套。Activity 只负责标题栏和承载列表，分页状态在 Fragment 的 ViewModel 里。" +
                 "需要选中行、筛选等业务字段时，勾选「生成同名 UiState」。" +

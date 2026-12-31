@@ -18,7 +18,7 @@ import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val baseMvvmActivityTemplate
     get() = template {
-        name = "空白 Activity（无网络仓库）"
+        name = "ArkLab｜空白 Activity（无网络仓库）"
         description =
             "生成一个只有标题栏和空白布局的 Activity。页面走 ViewBinding，ViewModel 默认使用 EmptyUiState，不请求网络。" +
                 "如果本页需要把文字、开关等业务字段画到界面上，请勾选「生成同名 UiState」。" +

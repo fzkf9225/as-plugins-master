@@ -8,7 +8,7 @@ if not exist "%JAVA_HOME%\bin\java.exe" (
   exit /b 1
 )
 if exist "D:\Android\.gradle" set "GRADLE_USER_HOME=D:\Android\.gradle"
-call "%~dp0gradlew.bat" :mvvm-templates:buildPlugin %*
+call "%~dp0gradlew.bat" :mvvm-templates:buildPlugin :otitan-templates:buildPlugin %*
 echo.
 echo Built plugin zips:
 dir /s /b "%~dp0*\build\distributions\*.zip" 2>nul

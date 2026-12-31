@@ -1,0 +1,108 @@
+package com.casic.otitan.templates.network
+
+import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.Constraint
+import com.android.tools.idea.wizard.template.FormFactor
+import com.android.tools.idea.wizard.template.ModuleTemplateData
+import com.android.tools.idea.wizard.template.PackageNameWidget
+import com.android.tools.idea.wizard.template.TemplateData
+import com.android.tools.idea.wizard.template.TextFieldWidget
+import com.android.tools.idea.wizard.template.Thumb
+import com.android.tools.idea.wizard.template.WizardUiContext
+import com.android.tools.idea.wizard.template.activityToLayout
+import com.android.tools.idea.wizard.template.classToResource
+import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
+import com.android.tools.idea.wizard.template.stringParameter
+import com.android.tools.idea.wizard.template.template
+
+val networkActivityTemplate
+    get() = template {
+        name = "架构｜网络请求 Activity"
+        description =
+            "生成带网络仓库的 Activity：页面、ViewModel、BaseNetworkRepository 和 DataBinding 空白布局。" +
+                "请求结果用 LiveData 回填界面；Loading / Toast 由框架 RequestUi 处理。列表翻页请改用「架构｜网络分页」。"
+        minApi = 26
+        category = Category.Activity
+        formFactor = FormFactor.Mobile
+        screens = listOf(WizardUiContext.ActivityGallery, WizardUiContext.MenuEntry)
+        thumb = { Thumb.NoThumb }
+
+        val activityClass = stringParameter {
+            name = "Activity 类名"
+            default = "BlankActivity"
+            help = "新建 Activity 的类名，需以 Activity 结尾"
+            constraints = listOf(Constraint.CLASS, Constraint.ACTIVITY, Constraint.NONEMPTY)
+        }
+        val layoutName = stringParameter {
+            name = "布局文件名"
+            default = "activity_blank"
+            help = "DataBinding 布局名，不含 .xml"
+            constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
+            suggest = { activityToLayout(activityClass.value) }
+        }
+        val activityTitle = stringParameter {
+            name = "标题栏文字"
+            default = "Blank"
+            constraints = listOf(Constraint.NONEMPTY)
+            suggest = { activityClass.value.removeSuffix("Activity").ifBlank { "Blank" } }
+        }
+        val packageName = defaultPackageNameParameter
+        widgets(
+            TextFieldWidget(activityClass),
+            TextFieldWidget(layoutName),
+            TextFieldWidget(activityTitle),
+            PackageNameWidget(packageName),
+        )
+
+        recipe = { data: TemplateData ->
+            networkActivityRecipe(
+                moduleData = data as ModuleTemplateData,
+                activityClass = activityClass.value,
+                layoutName = layoutName.value,
+                activityTitle = activityTitle.value,
+                packageName = packageName.value,
+            )
+        }
+    }
+
+val networkFragmentTemplate
+    get() = template {
+        name = "架构｜网络请求 Fragment"
+        description =
+            "生成带网络仓库的 Fragment：页面、ViewModel、BaseNetworkRepository 和 DataBinding 空白布局。" +
+                "适合详情页或单次请求。列表翻页请改用「架构｜网络分页」。"
+        minApi = 26
+        category = Category.Fragment
+        formFactor = FormFactor.Mobile
+        screens = listOf(WizardUiContext.FragmentGallery, WizardUiContext.MenuEntry)
+        thumb = { Thumb.NoThumb }
+
+        val fragmentClass = stringParameter {
+            name = "Fragment 类名"
+            default = "BlankFragment"
+            help = "新建 Fragment 的类名，需以 Fragment 结尾"
+            constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
+        }
+        val layoutName = stringParameter {
+            name = "布局文件名"
+            default = "fragment_blank"
+            help = "DataBinding 布局名，不含 .xml"
+            constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
+            suggest = { "fragment_${classToResource(fragmentClass.value.removeSuffix("Fragment"))}" }
+        }
+        val packageName = defaultPackageNameParameter
+        widgets(
+            TextFieldWidget(fragmentClass),
+            TextFieldWidget(layoutName),
+            PackageNameWidget(packageName),
+        )
+
+        recipe = { data: TemplateData ->
+            networkFragmentRecipe(
+                moduleData = data as ModuleTemplateData,
+                fragmentClass = fragmentClass.value,
+                layoutName = layoutName.value,
+                packageName = packageName.value,
+            )
+        }
+    }

@@ -11,3 +11,4 @@ rootProject.name = "as-plugins-master"
 
 // Add future Android Studio / IntelliJ plugins as sibling modules, e.g. include(":foo-plugin")
 include(":mvvm-templates")
+include(":otitan-templates")

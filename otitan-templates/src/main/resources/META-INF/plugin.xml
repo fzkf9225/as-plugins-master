@@ -1,0 +1,14 @@
+<idea-plugin>
+    <id>com.casic.otitan.plugins.mvvm.templates</id>
+    <name>Otitan MVVM Templates</name>
+    <vendor>Otitan</vendor>
+
+    <!-- Do not depend on org.jetbrains.kotlin: that blocks install under Kotlin K2 mode. -->
+    <depends>org.jetbrains.android</depends>
+    <depends>com.intellij.modules.androidstudio</depends>
+    <depends>com.intellij.modules.java</depends>
+
+    <extensions defaultExtensionNs="com.android.tools.idea.wizard.template">
+        <wizardTemplateProvider implementation="com.casic.otitan.templates.OtitanTemplateProvider"/>
+    </extensions>
+</idea-plugin>

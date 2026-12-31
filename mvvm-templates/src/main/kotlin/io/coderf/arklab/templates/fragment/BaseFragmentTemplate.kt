@@ -28,7 +28,7 @@ import java.io.File
 
 val baseFragmentTemplate
     get() = template {
-        name = "空白 Fragment（无网络仓库）"
+        name = "ArkLab｜空白 Fragment（无网络仓库）"
         description =
             "生成带 newInstance() 的空白 Fragment。页面走 ViewBinding，ViewModel 默认使用 EmptyUiState，不请求网络。" +
                 "如果本页需要订阅业务字段并刷新界面，请勾选「生成同名 UiState」。" +

@@ -19,7 +19,7 @@ import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val roomActivityTemplate
     get() = template {
-        name = "本地 Room Activity"
+        name = "ArkLab｜本地 Room Activity"
         description =
             "生成可读写本地数据库的 Activity 骨架：页面、ViewModel、RoomDataRepository，以及 Entity / Dao。" +
                 "生成后请把 Entity 加入现有 @Database，配置 ksp room-processor，并用 Hilt 提供 Dao。" +
@@ -75,7 +75,7 @@ val roomActivityTemplate
 
 val roomFragmentTemplate
     get() = template {
-        name = "本地 Room Fragment"
+        name = "ArkLab｜本地 Room Fragment"
         description =
             "生成可读写本地数据库的 Fragment 骨架：页面、ViewModel、RoomDataRepository，以及 Entity / Dao。" +
                 "生成后请把 Entity 加入现有 @Database，配置 ksp room-processor，并用 Hilt 提供 Dao。" +
