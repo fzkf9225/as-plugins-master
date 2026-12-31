@@ -1,7 +1,7 @@
 package io.coderf.arklab.templates.fragment
 
 import com.android.tools.idea.wizard.template.Category
-import com.android.tools.idea.wizard.template.EnumWidget
+import com.android.tools.idea.wizard.template.CheckBoxWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -19,16 +19,20 @@ import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
-import io.coderf.arklab.templates.common.SourceLanguage
-import io.coderf.arklab.templates.common.sourceLanguageParameter
+import io.coderf.arklab.templates.common.ScreenStateSpec
+import io.coderf.arklab.templates.common.generateUiStateParameter
+import io.coderf.arklab.templates.common.renderImportsKt
+import io.coderf.arklab.templates.common.renderOverrideKt
+import io.coderf.arklab.templates.common.saveScreenUiState
 import java.io.File
 
 val baseFragmentTemplate
     get() = template {
-        name = "BaseVbFragment 空白页（ViewBinding）"
+        name = "空白 Fragment（无网络仓库）"
         description =
-            "【推荐】BaseVbFragment（含 newInstance）+ Hilt ViewModel（无仓库）。布局走 ViewBinding。" +
-                "需要网络请用 Network Fragment；需要 DataBinding 时生成后改为 BaseFragment 并包 <layout>"
+            "生成带 newInstance() 的空白 Fragment。页面走 ViewBinding，ViewModel 默认使用 EmptyUiState，不请求网络。" +
+                "如果本页需要订阅业务字段并刷新界面，请勾选「生成同名 UiState」。" +
+                "需要发网络请求请改用「网络请求 Fragment」。"
         minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -36,25 +40,25 @@ val baseFragmentTemplate
         thumb = { Thumb.NoThumb }
 
         val fragmentClass = stringParameter {
-            name = "Fragment Name"
+            name = "Fragment 类名"
             default = "BlankFragment"
-            help = "Fragment 类名，需以 Fragment 结尾"
+            help = "新建 Fragment 的类名，需以 Fragment 结尾"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
         val layoutName = stringParameter {
-            name = "Layout Name"
+            name = "布局文件名"
             default = "fragment_blank"
-            help = "ViewBinding 布局文件名（不含 .xml，无需 <layout>）"
+            help = "ViewBinding 布局名，不含 .xml"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { "fragment_${classToResource(fragmentClass.value.removeSuffix("Fragment"))}" }
         }
-        val language = sourceLanguageParameter()
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(fragmentClass),
             TextFieldWidget(layoutName),
             PackageNameWidget(packageName),
-            EnumWidget(language),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -63,7 +67,7 @@ val baseFragmentTemplate
                 fragmentClass = fragmentClass.value,
                 layoutName = layoutName.value,
                 packageName = packageName.value,
-                language = language.value,
+                generateUiState = generateUiState.value,
             )
         }
     }
@@ -73,7 +77,7 @@ fun RecipeExecutor.baseFragmentRecipe(
     fragmentClass: String,
     layoutName: String,
     packageName: String,
-    language: SourceLanguage,
+    generateUiState: Boolean,
 ) {
     val ctx = ModuleContext(moduleData, packageName)
     val feature = Naming.featureFromFragment(fragmentClass)
@@ -81,19 +85,21 @@ fun RecipeExecutor.baseFragmentRecipe(
     val bindingClass = Naming.layoutToBindingClass(layoutName)
     val fragmentPackage = ctx.pkg("fragment")
     val viewModelPackage = ctx.pkg("viewmodel")
-    val ext = if (language == SourceLanguage.KOTLIN) "kt" else "java"
+    val statePackage = ctx.pkg("state")
+    val spec = ScreenStateSpec(generateUiState, feature, statePackage)
+    val ktHeader = FileHeader.kotlin()
 
     createDirectory(ctx.dir("fragment"))
     createDirectory(ctx.dir("viewmodel"))
+    if (generateUiState) createDirectory(ctx.dir("state"))
 
-    val fragmentFile = File(ctx.dir("fragment"), "$fragmentClass.$ext")
-    val viewModelFile = File(ctx.dir("viewmodel"), "$viewModelClass.$ext")
+    val fragmentFile = File(ctx.dir("fragment"), "$fragmentClass.kt")
+    val viewModelFile = File(ctx.dir("viewmodel"), "$viewModelClass.kt")
+    val stateFile = File(ctx.dir("state"), "${spec.uiStateClass}.kt")
     val layoutFile = File(ctx.resOut, "layout${File.separator}$layoutName.xml")
 
-    if (language == SourceLanguage.KOTLIN) {
-        val ktHeader = FileHeader.kotlin()
-        save(
-            """
+    save(
+        """
 package $fragmentPackage
 
 import android.os.Bundle
@@ -101,6 +107,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import ${ctx.appPackage}.databinding.$bindingClass
 import $viewModelPackage.$viewModelClass
 import io.coderf.arklab.common.base.viewbinding.BaseVbFragment
+${renderImportsKt(spec, statePackage)}
 
 $ktHeader
 @AndroidEntryPoint
@@ -119,94 +126,34 @@ class $fragmentClass : BaseVbFragment<$viewModelClass, $bindingClass>() {
 
     override fun initData(bundle: Bundle?) {
     }
+${renderOverrideKt(spec)}
 }
 """.trimIndent() + "\n",
-            fragmentFile,
-        )
+        fragmentFile,
+    )
 
-        save(
-            """
+    save(
+        """
 package $viewModelPackage
 
-import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.common.base.BaseViewModel
+${spec.viewModelImport}
 import javax.inject.Inject
 
 $ktHeader
 @HiltViewModel
-class $viewModelClass @Inject constructor(
-    application: Application,
-) : BaseViewModel(application)
+class $viewModelClass @Inject constructor() :
+    BaseViewModel<${spec.viewModelType}>(${spec.initialStateExpr})
 """.trimIndent() + "\n",
-            viewModelFile,
-        )
-    } else {
-        val header = FileHeader.java()
-        save(
-            """
-package $fragmentPackage;
+        viewModelFile,
+    )
 
-import android.os.Bundle;
-
-import dagger.hilt.android.AndroidEntryPoint;
-import ${ctx.appPackage}.databinding.$bindingClass;
-import $viewModelPackage.$viewModelClass;
-import io.coderf.arklab.common.base.viewbinding.BaseVbFragment;
-
-$header
-@AndroidEntryPoint
-public class $fragmentClass extends BaseVbFragment<$viewModelClass, $bindingClass> {
-
-    public static $fragmentClass newInstance() {
-        Bundle args = new Bundle();
-        $fragmentClass fragment = new $fragmentClass();
-        fragment.setArguments(args);
-        return fragment;
-    }
-
-    @Override
-    protected void initView(Bundle savedInstanceState) {
-    }
-
-    @Override
-    protected void initData(Bundle bundle) {
-    }
-}
-""".trimIndent() + "\n",
-            fragmentFile,
-        )
-
-        save(
-            """
-package $viewModelPackage;
-
-import android.app.Application;
-
-import androidx.annotation.NonNull;
-
-import javax.inject.Inject;
-
-import dagger.hilt.android.lifecycle.HiltViewModel;
-import io.coderf.arklab.common.base.BaseViewModel;
-
-$header
-@HiltViewModel
-public class $viewModelClass extends BaseViewModel {
-
-    @Inject
-    public $viewModelClass(@NonNull Application application) {
-        super(application);
-    }
-}
-""".trimIndent() + "\n",
-            viewModelFile,
-        )
-    }
-
+    saveScreenUiState(stateFile, spec, ktHeader)
     save(Layouts.blankFrame(), layoutFile)
 
     open(fragmentFile)
     open(viewModelFile)
+    if (generateUiState) open(stateFile)
     open(layoutFile)
 }

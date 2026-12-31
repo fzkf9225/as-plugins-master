@@ -53,6 +53,8 @@ object Naming {
         packageName.endsWith(".adapter") -> packageName.removeSuffix(".adapter")
         packageName.endsWith(".repository") -> packageName.removeSuffix(".repository")
         packageName.endsWith(".bean") -> packageName.removeSuffix(".bean")
+        packageName.endsWith(".state") -> packageName.removeSuffix(".state")
+        packageName.endsWith(".database") -> packageName.removeSuffix(".database")
         else -> packageName
     }
 

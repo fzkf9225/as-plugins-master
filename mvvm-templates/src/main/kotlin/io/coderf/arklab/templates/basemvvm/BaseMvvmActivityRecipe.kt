@@ -6,8 +6,11 @@ import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
-import io.coderf.arklab.templates.common.SourceLanguage
+import io.coderf.arklab.templates.common.ScreenStateSpec
 import io.coderf.arklab.templates.common.registerActivity
+import io.coderf.arklab.templates.common.renderImportsKt
+import io.coderf.arklab.templates.common.renderOverrideKt
+import io.coderf.arklab.templates.common.saveScreenUiState
 import java.io.File
 
 fun RecipeExecutor.baseMvvmActivityRecipe(
@@ -16,7 +19,7 @@ fun RecipeExecutor.baseMvvmActivityRecipe(
     layoutName: String,
     activityTitle: String,
     packageName: String,
-    language: SourceLanguage,
+    generateUiState: Boolean,
 ) {
     val ctx = ModuleContext(moduleData, packageName)
     val featureName = Naming.featureFromActivity(activityClass)
@@ -24,21 +27,21 @@ fun RecipeExecutor.baseMvvmActivityRecipe(
     val bindingClass = Naming.layoutToBindingClass(layoutName)
     val activityPackage = ctx.pkg("activity")
     val viewModelPackage = ctx.pkg("viewmodel")
-    val ext = if (language == SourceLanguage.KOTLIN) "kt" else "java"
+    val statePackage = ctx.pkg("state")
+    val spec = ScreenStateSpec(generateUiState, featureName, statePackage)
+    val ktHeader = FileHeader.kotlin()
 
-    val activityDir = ctx.dir("activity")
-    val viewModelDir = ctx.dir("viewmodel")
-    createDirectory(activityDir)
-    createDirectory(viewModelDir)
+    createDirectory(ctx.dir("activity"))
+    createDirectory(ctx.dir("viewmodel"))
+    if (generateUiState) createDirectory(ctx.dir("state"))
 
-    val activityFile = File(activityDir, "$activityClass.$ext")
-    val viewModelFile = File(viewModelDir, "$viewModelClass.$ext")
+    val activityFile = File(ctx.dir("activity"), "$activityClass.kt")
+    val viewModelFile = File(ctx.dir("viewmodel"), "$viewModelClass.kt")
+    val stateFile = File(ctx.dir("state"), "${spec.uiStateClass}.kt")
     val layoutFile = File(ctx.resOut, "layout${File.separator}$layoutName.xml")
 
-    if (language == SourceLanguage.KOTLIN) {
-        val ktHeader = FileHeader.kotlin()
-        save(
-            """
+    save(
+        """
 package $activityPackage
 
 import android.os.Bundle
@@ -46,6 +49,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import ${ctx.appPackage}.databinding.$bindingClass
 import $viewModelPackage.$viewModelClass
 import io.coderf.arklab.common.base.viewbinding.BaseVbActivity
+${renderImportsKt(spec, statePackage)}
 
 $ktHeader
 @AndroidEntryPoint
@@ -58,93 +62,35 @@ class $activityClass : BaseVbActivity<$viewModelClass, $bindingClass>() {
 
     override fun initData(bundle: Bundle?) {
     }
+${renderOverrideKt(spec)}
 }
 """.trimIndent() + "\n",
-            activityFile,
-        )
+        activityFile,
+    )
 
-        save(
-            """
+    save(
+        """
 package $viewModelPackage
 
-import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.common.base.BaseViewModel
+${spec.viewModelImport}
 import javax.inject.Inject
 
 $ktHeader
 @HiltViewModel
-class $viewModelClass @Inject constructor(
-    application: Application,
-) : BaseViewModel(application)
+class $viewModelClass @Inject constructor() :
+    BaseViewModel<${spec.viewModelType}>(${spec.initialStateExpr})
 """.trimIndent() + "\n",
-            viewModelFile,
-        )
-    } else {
-        val header = FileHeader.java()
-        save(
-            """
-package $activityPackage;
+        viewModelFile,
+    )
 
-import android.os.Bundle;
-
-import dagger.hilt.android.AndroidEntryPoint;
-import ${ctx.appPackage}.databinding.$bindingClass;
-import $viewModelPackage.$viewModelClass;
-import io.coderf.arklab.common.base.viewbinding.BaseVbActivity;
-
-$header
-@AndroidEntryPoint
-public class $activityClass extends BaseVbActivity<$viewModelClass, $bindingClass> {
-
-    @Override
-    public String setTitleBar() {
-        return "$activityTitle";
-    }
-
-    @Override
-    public void initView(Bundle savedInstanceState) {
-    }
-
-    @Override
-    public void initData(Bundle bundle) {
-    }
-}
-""".trimIndent() + "\n",
-            activityFile,
-        )
-
-        save(
-            """
-package $viewModelPackage;
-
-import android.app.Application;
-
-import androidx.annotation.NonNull;
-
-import javax.inject.Inject;
-
-import dagger.hilt.android.lifecycle.HiltViewModel;
-import io.coderf.arklab.common.base.BaseViewModel;
-
-$header
-@HiltViewModel
-public class $viewModelClass extends BaseViewModel {
-
-    @Inject
-    public $viewModelClass(@NonNull Application application) {
-        super(application);
-    }
-}
-""".trimIndent() + "\n",
-            viewModelFile,
-        )
-    }
-
+    saveScreenUiState(stateFile, spec, ktHeader)
     save(Layouts.blankFrame(), layoutFile)
 
     registerActivity(ctx.manifestOut, "$activityPackage.$activityClass")
     open(activityFile)
     open(viewModelFile)
+    if (generateUiState) open(stateFile)
     open(layoutFile)
 }

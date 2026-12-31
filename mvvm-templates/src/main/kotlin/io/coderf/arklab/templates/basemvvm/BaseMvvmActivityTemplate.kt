@@ -1,7 +1,7 @@
 package io.coderf.arklab.templates.basemvvm
 
 import com.android.tools.idea.wizard.template.Category
-import com.android.tools.idea.wizard.template.EnumWidget
+import com.android.tools.idea.wizard.template.CheckBoxWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -14,14 +14,15 @@ import com.android.tools.idea.wizard.template.activityToLayout
 import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
-import io.coderf.arklab.templates.common.sourceLanguageParameter
+import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val baseMvvmActivityTemplate
     get() = template {
-        name = "BaseVbActivity 空白页（ViewBinding）"
+        name = "空白 Activity（无网络仓库）"
         description =
-            "【推荐】BaseVbActivity + Hilt ViewModel（无仓库）。布局走 ViewBinding（无 <layout>）。" +
-                "需要网络请用 Network Activity；需要 DataBinding（@{} / <variable>）时生成后改为 BaseActivity 并包 <layout>"
+            "生成一个只有标题栏和空白布局的 Activity。页面走 ViewBinding，ViewModel 默认使用 EmptyUiState，不请求网络。" +
+                "如果本页需要把文字、开关等业务字段画到界面上，请勾选「生成同名 UiState」。" +
+                "需要发网络请求请改用「网络请求 Activity」；需要 DataBinding 时，生成后自行改基类并给布局包上 <layout>。"
         minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -32,31 +33,31 @@ val baseMvvmActivityTemplate
         thumb = { Thumb.NoThumb }
 
         val activityClass = stringParameter {
-            name = "Activity Name"
+            name = "Activity 类名"
             default = "BlankActivity"
-            help = "Activity 类名，需以 Activity 结尾"
+            help = "新建 Activity 的类名，需以 Activity 结尾"
             constraints = listOf(Constraint.CLASS, Constraint.ACTIVITY, Constraint.NONEMPTY)
         }
 
         val layoutName = stringParameter {
-            name = "Layout Name"
+            name = "布局文件名"
             default = "activity_blank"
-            help = "ViewBinding 布局文件名（不含 .xml，无需 <layout>）"
+            help = "ViewBinding 布局名，不含 .xml，无需外包 <layout>"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { activityToLayout(activityClass.value) }
         }
 
         val activityTitle = stringParameter {
-            name = "Title Bar"
+            name = "标题栏文字"
             default = "Blank"
-            help = "setTitleBar() 返回值"
+            help = "setTitleBar() 返回的页面标题"
             constraints = listOf(Constraint.NONEMPTY)
             suggest = {
                 activityClass.value.removeSuffix("Activity").ifBlank { "Blank" }
             }
         }
 
-        val language = sourceLanguageParameter()
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
 
         widgets(
@@ -64,7 +65,7 @@ val baseMvvmActivityTemplate
             TextFieldWidget(layoutName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
-            EnumWidget(language),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -74,7 +75,7 @@ val baseMvvmActivityTemplate
                 layoutName = layoutName.value,
                 activityTitle = activityTitle.value,
                 packageName = packageName.value,
-                language = language.value,
+                generateUiState = generateUiState.value,
             )
         }
     }

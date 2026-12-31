@@ -5,7 +5,11 @@ import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
+import io.coderf.arklab.templates.common.ScreenStateSpec
 import io.coderf.arklab.templates.common.registerActivity
+import io.coderf.arklab.templates.common.renderImportsKt
+import io.coderf.arklab.templates.common.renderOverrideKt
+import io.coderf.arklab.templates.common.saveScreenUiState
 import java.io.File
 
 data class RoomPagingNames(
@@ -30,6 +34,7 @@ fun RecipeExecutor.generateRoomPagingStack(
     names: RoomPagingNames,
     includeActivity: Boolean,
     activityTitle: String,
+    generateUiState: Boolean,
 ) {
     val ktHeader = FileHeader.kotlin()
     val fragmentPackage = ctx.pkg("fragment")
@@ -39,12 +44,15 @@ fun RecipeExecutor.generateRoomPagingStack(
     val adapterPackage = ctx.pkg("adapter")
     val beanPackage = ctx.pkg("bean")
     val daoPackage = ctx.pkg("database")
+    val statePackage = ctx.pkg("state")
+    val spec = ScreenStateSpec(generateUiState, names.feature, statePackage)
     val itemBinding = Naming.layoutToBindingClass(names.itemLayout)
     val activityBinding = Naming.layoutToBindingClass(names.activityLayout)
 
     listOf("fragment", "viewmodel", "repository", "adapter", "bean", "database").forEach {
         createDirectory(ctx.dir(it))
     }
+    if (generateUiState) createDirectory(ctx.dir("state"))
     if (includeActivity) createDirectory(ctx.dir("activity"))
     createDirectory(File(ctx.resOut, "layout"))
     createDirectory(File(ctx.resOut, "navigation"))
@@ -72,7 +80,7 @@ class ${names.entityClass} : BaseDaoBean() {
 package $daoPackage
 
 import androidx.room.Dao
-import io.coderf.arklab.common.annotation.RoomObservedEntity
+import io.coderf.arklab.core.db.annotation.RoomObservedEntity
 import $beanPackage.${names.entityClass}
 
 $ktHeader
@@ -143,8 +151,8 @@ class ${names.adapterClass} :
         """
 package $repositoryPackage
 
-import io.coderf.arklab.core.bean.RoomPagingQuery
 import io.coderf.arklab.core.db.RoomPagingRepository
+import io.coderf.arklab.core.db.bean.RoomPagingQuery
 import $beanPackage.${names.entityClass}
 import $daoPackage.${names.daoClass}
 import javax.inject.Inject
@@ -157,29 +165,49 @@ class ${names.repositoryClass} @Inject constructor(
         repositoryFile,
     )
 
+    val pagingStateImport =
+        if (generateUiState) {
+            "import $statePackage.${spec.uiStateClass}"
+        } else {
+            "import io.coderf.arklab.core.ui.state.EmptyUiState"
+        }
+    val pagingVmHeader =
+        if (generateUiState) {
+            """
+class ${names.viewModelClass} @Inject constructor(
+    repository: ${names.repositoryClass},
+) : RoomFlowPagingViewModel<${names.entityClass}, RoomPagingQuery, ${spec.uiStateClass}>(
+    repository,
+    ${spec.uiStateClass}(),
+) {
+""".trimIndent()
+        } else {
+            """
+class ${names.viewModelClass} @Inject constructor(
+    repository: ${names.repositoryClass},
+) : RoomFlowPagingViewModel<${names.entityClass}, RoomPagingQuery, EmptyUiState>(
+    repository,
+) {
+""".trimIndent()
+        }
+
     val viewModelFile = File(ctx.dir("viewmodel"), "${names.viewModelClass}.kt")
     save(
         """
 package $viewModelPackage
 
-import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.core.bean.RequestOptions
-import io.coderf.arklab.core.bean.RoomPagingQuery
 import io.coderf.arklab.core.db.RoomFlowPagingViewModel
+import io.coderf.arklab.core.db.bean.RoomPagingQuery
 import $beanPackage.${names.entityClass}
 import $repositoryPackage.${names.repositoryClass}
+$pagingStateImport
 import javax.inject.Inject
 
 $ktHeader
 @HiltViewModel
-class ${names.viewModelClass} @Inject constructor(
-    application: Application,
-    repository: ${names.repositoryClass},
-) : RoomFlowPagingViewModel<${names.entityClass}, RoomPagingQuery>(
-    application,
-    repository,
-) {
+$pagingVmHeader
 
     override fun createPagingQuery(): RoomPagingQuery = RoomPagingQuery().apply {
         // keywordsKey = mutableSetOf("name")
@@ -199,6 +227,9 @@ class ${names.viewModelClass} @Inject constructor(
         viewModelFile,
     )
 
+    val stateFile = File(ctx.dir("state"), "${spec.uiStateClass}.kt")
+    saveScreenUiState(stateFile, spec, ktHeader)
+
     val fragmentFile = File(ctx.dir("fragment"), "${names.fragmentClass}.kt")
     save(
         """
@@ -213,6 +244,7 @@ import io.coderf.arklab.common.base.BaseSmartPagingFragment
 import $adapterPackage.${names.adapterClass}
 import $beanPackage.${names.entityClass}
 import $viewModelPackage.${names.viewModelClass}
+${renderImportsKt(spec, statePackage)}
 import kotlinx.coroutines.launch
 
 $ktHeader
@@ -232,6 +264,7 @@ class ${names.fragmentClass} :
             }
         }
     }
+${renderOverrideKt(spec)}
 }
 """.trimIndent() + "\n",
         fragmentFile,
@@ -300,5 +333,6 @@ class ${names.activityClass} : BaseVbActivity<EmptyViewModel, $activityBinding>(
     open(itemLayoutFile)
     open(repositoryFile)
     open(viewModelFile)
+    if (generateUiState) open(stateFile)
     open(fragmentFile)
 }

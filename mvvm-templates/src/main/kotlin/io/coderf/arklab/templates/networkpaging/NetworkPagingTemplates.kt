@@ -1,6 +1,7 @@
 package io.coderf.arklab.templates.networkpaging
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.CheckBoxWidget
 import com.android.tools.idea.wizard.template.Constraint
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
@@ -13,13 +14,15 @@ import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
 import io.coderf.arklab.templates.common.ModuleContext
+import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val networkPagingFragmentTemplate
     get() = template {
-        name = "NetworkPaging Fragment（Flow / BaseVbPagingAdapter）"
+        name = "网络分页列表 Fragment"
         description =
-            "【仅 Kotlin】BaseSmartPagingFragment + NetworkFlowPagingViewModel + NetworkPagingRepository + BaseVbPagingAdapter。" +
-                "列表壳无 Binding；item 走 ViewBinding。item 若要用 @{}，生成后改 BasePagingAdapter 并包 <layout>"
+            "生成可下拉刷新、上拉加载更多的网络列表 Fragment。列表数据走 dataFlow，默认使用 EmptyUiState。" +
+                "如果还要记录选中行、筛选条件等非列表字段，请勾选「生成同名 UiState」，页面会重写 render()。" +
+                "会同时生成 Adapter、条目布局、查询参数、仓库和 ViewModel。"
         minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -27,15 +30,17 @@ val networkPagingFragmentTemplate
         thumb = { Thumb.NoThumb }
 
         val featureName = stringParameter {
-            name = "Feature Name"
+            name = "功能名"
             default = "Blank"
-            help = "不含 Fragment 后缀，如 Order → OrderFragment / OrderViewModel / OrderQuery"
+            help = "不含 Fragment 后缀。例如填 Order，会生成 OrderFragment / OrderViewModel / OrderQuery"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             PackageNameWidget(packageName),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -44,16 +49,17 @@ val networkPagingFragmentTemplate
                 names = NetworkPagingNames(featureName.value),
                 includeActivity = false,
                 activityTitle = featureName.value,
+                generateUiState = generateUiState.value,
             )
         }
     }
 
 val networkPagingActivityTemplate
     get() = template {
-        name = "NetworkPaging Activity+Fragment（Flow / BaseVb）"
+        name = "网络分页列表（含宿主 Activity）"
         description =
-            "【仅 Kotlin】Host BaseVbActivity + NetworkPaging Fragment 全套。" +
-                "页面 / item 默认 ViewBinding；需 DataBinding 时生成后手动改基类并包 <layout>"
+            "生成宿主 Activity + 网络分页 Fragment 全套。Activity 只负责标题栏和承载列表，列表状态在 Fragment 的 ViewModel 里。" +
+                "需要选中行、筛选等业务字段时，勾选「生成同名 UiState」。"
         minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -61,22 +67,24 @@ val networkPagingActivityTemplate
         thumb = { Thumb.NoThumb }
 
         val featureName = stringParameter {
-            name = "Feature Name"
+            name = "功能名"
             default = "Blank"
             help = "不含 Activity 后缀"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
         val activityTitle = stringParameter {
-            name = "Title Bar"
+            name = "标题栏文字"
             default = "Blank"
             constraints = listOf(Constraint.NONEMPTY)
             suggest = { featureName.value }
         }
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(featureName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -85,6 +93,7 @@ val networkPagingActivityTemplate
                 names = NetworkPagingNames(featureName.value),
                 includeActivity = true,
                 activityTitle = activityTitle.value,
+                generateUiState = generateUiState.value,
             )
         }
     }

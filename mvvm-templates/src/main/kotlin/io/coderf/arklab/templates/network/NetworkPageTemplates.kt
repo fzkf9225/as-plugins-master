@@ -1,8 +1,8 @@
 package io.coderf.arklab.templates.network
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.CheckBoxWidget
 import com.android.tools.idea.wizard.template.Constraint
-import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
 import com.android.tools.idea.wizard.template.PackageNameWidget
@@ -15,14 +15,15 @@ import com.android.tools.idea.wizard.template.classToResource
 import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
-import io.coderf.arklab.templates.common.sourceLanguageParameter
+import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val networkActivityTemplate
     get() = template {
-        name = "Network Activity 空白页（BaseVb + BaseNetworkRepository）"
+        name = "网络请求 Activity"
         description =
-            "BaseVbActivity + Hilt ViewModel（构造注入仓库）+ BaseNetworkRepository。" +
-                "布局走 ViewBinding；需 DataBinding 时生成后改 BaseActivity 并包 <layout>"
+            "生成带网络仓库的 Activity：页面、ViewModel、BaseNetworkRepository 和空白布局。" +
+                "请求结果默认不自动画到界面；如果要把接口数据写进本页状态并在 render() 里刷新控件，请勾选「生成同名 UiState」。" +
+                "布局默认 ViewBinding。列表翻页请改用「网络分页」。"
         minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -30,35 +31,35 @@ val networkActivityTemplate
         thumb = { Thumb.NoThumb }
 
         val activityClass = stringParameter {
-            name = "Activity Name"
+            name = "Activity 类名"
             default = "BlankActivity"
-            help = "Activity 类名，需以 Activity 结尾"
+            help = "新建 Activity 的类名，需以 Activity 结尾"
             constraints = listOf(Constraint.CLASS, Constraint.ACTIVITY, Constraint.NONEMPTY)
         }
         val layoutName = stringParameter {
-            name = "Layout Name"
+            name = "布局文件名"
             default = "activity_blank"
-            help = "ViewBinding 布局文件名（不含 .xml）"
+            help = "ViewBinding 布局名，不含 .xml"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { activityToLayout(activityClass.value) }
         }
         val activityTitle = stringParameter {
-            name = "Title Bar"
+            name = "标题栏文字"
             default = "Blank"
-            help = "setTitleBar() 返回值"
+            help = "setTitleBar() 返回的页面标题"
             constraints = listOf(Constraint.NONEMPTY)
             suggest = {
                 activityClass.value.removeSuffix("Activity").ifBlank { "Blank" }
             }
         }
-        val language = sourceLanguageParameter()
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(activityClass),
             TextFieldWidget(layoutName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
-            EnumWidget(language),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -68,17 +69,17 @@ val networkActivityTemplate
                 layoutName = layoutName.value,
                 activityTitle = activityTitle.value,
                 packageName = packageName.value,
-                language = language.value,
+                generateUiState = generateUiState.value,
             )
         }
     }
 
 val networkFragmentTemplate
     get() = template {
-        name = "Network Fragment 空白页（BaseVb + BaseNetworkRepository）"
+        name = "网络请求 Fragment"
         description =
-            "BaseVbFragment + Hilt ViewModel（构造注入仓库）+ BaseNetworkRepository。" +
-                "布局走 ViewBinding；需 DataBinding 时生成后改 BaseFragment 并包 <layout>"
+            "生成带网络仓库的 Fragment：页面、ViewModel、BaseNetworkRepository 和空白布局。" +
+                "需要把接口数据画到界面时，请勾选「生成同名 UiState」。布局默认 ViewBinding。"
         minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -86,25 +87,25 @@ val networkFragmentTemplate
         thumb = { Thumb.NoThumb }
 
         val fragmentClass = stringParameter {
-            name = "Fragment Name"
+            name = "Fragment 类名"
             default = "BlankFragment"
-            help = "Fragment 类名，需以 Fragment 结尾"
+            help = "新建 Fragment 的类名，需以 Fragment 结尾"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
         val layoutName = stringParameter {
-            name = "Layout Name"
+            name = "布局文件名"
             default = "fragment_blank"
-            help = "ViewBinding 布局文件名（不含 .xml）"
+            help = "ViewBinding 布局名，不含 .xml"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { "fragment_${classToResource(fragmentClass.value.removeSuffix("Fragment"))}" }
         }
-        val language = sourceLanguageParameter()
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(fragmentClass),
             TextFieldWidget(layoutName),
             PackageNameWidget(packageName),
-            EnumWidget(language),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -113,7 +114,7 @@ val networkFragmentTemplate
                 fragmentClass = fragmentClass.value,
                 layoutName = layoutName.value,
                 packageName = packageName.value,
-                language = language.value,
+                generateUiState = generateUiState.value,
             )
         }
     }

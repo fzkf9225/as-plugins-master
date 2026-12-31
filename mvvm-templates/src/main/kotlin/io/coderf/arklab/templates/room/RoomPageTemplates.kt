@@ -1,8 +1,8 @@
 package io.coderf.arklab.templates.room
 
 import com.android.tools.idea.wizard.template.Category
+import com.android.tools.idea.wizard.template.CheckBoxWidget
 import com.android.tools.idea.wizard.template.Constraint
-import com.android.tools.idea.wizard.template.EnumWidget
 import com.android.tools.idea.wizard.template.FormFactor
 import com.android.tools.idea.wizard.template.ModuleTemplateData
 import com.android.tools.idea.wizard.template.PackageNameWidget
@@ -15,15 +15,15 @@ import com.android.tools.idea.wizard.template.classToResource
 import com.android.tools.idea.wizard.template.impl.defaultPackageNameParameter
 import com.android.tools.idea.wizard.template.stringParameter
 import com.android.tools.idea.wizard.template.template
-import io.coderf.arklab.templates.common.sourceLanguageParameter
+import io.coderf.arklab.templates.common.generateUiStateParameter
 
 val roomActivityTemplate
     get() = template {
-        name = "Room Activity 空白页（BaseVb + RoomDataRepository）"
+        name = "本地 Room Activity"
         description =
-            "BaseVbActivity + Hilt ViewModel + RoomDataRepository + Entity/Dao 骨架。" +
-                "需自行：Entity 加入 @Database、ksp room-processor、Hilt 提供 Dao。" +
-                "列表分页请用 RoomPaging 模板"
+            "生成可读写本地数据库的 Activity 骨架：页面、ViewModel、RoomDataRepository，以及 Entity / Dao。" +
+                "生成后请把 Entity 加入现有 @Database，配置 ksp room-processor，并用 Hilt 提供 Dao。" +
+                "要把查询结果画到界面，请勾选「生成同名 UiState」。列表翻页请改用「本地 Room 分页」。"
         minApi = 26
         category = Category.Activity
         formFactor = FormFactor.Mobile
@@ -31,34 +31,34 @@ val roomActivityTemplate
         thumb = { Thumb.NoThumb }
 
         val activityClass = stringParameter {
-            name = "Activity Name"
+            name = "Activity 类名"
             default = "LocalActivity"
-            help = "Activity 类名；Feature 取自去掉 Activity 后缀（同时用于 Entity/Dao 名）"
+            help = "Activity 类名；去掉 Activity 后的名字会同时用于 Entity / Dao"
             constraints = listOf(Constraint.CLASS, Constraint.ACTIVITY, Constraint.NONEMPTY)
         }
         val layoutName = stringParameter {
-            name = "Layout Name"
+            name = "布局文件名"
             default = "activity_local"
-            help = "ViewBinding 布局文件名（不含 .xml）"
+            help = "ViewBinding 布局名，不含 .xml"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { activityToLayout(activityClass.value) }
         }
         val activityTitle = stringParameter {
-            name = "Title Bar"
+            name = "标题栏文字"
             default = "Local"
             constraints = listOf(Constraint.NONEMPTY)
             suggest = {
                 activityClass.value.removeSuffix("Activity").ifBlank { "Local" }
             }
         }
-        val language = sourceLanguageParameter()
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(activityClass),
             TextFieldWidget(layoutName),
             TextFieldWidget(activityTitle),
             PackageNameWidget(packageName),
-            EnumWidget(language),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -68,17 +68,18 @@ val roomActivityTemplate
                 layoutName = layoutName.value,
                 activityTitle = activityTitle.value,
                 packageName = packageName.value,
-                language = language.value,
+                generateUiState = generateUiState.value,
             )
         }
     }
 
 val roomFragmentTemplate
     get() = template {
-        name = "Room Fragment 空白页（BaseVb + RoomDataRepository）"
+        name = "本地 Room Fragment"
         description =
-            "BaseVbFragment + Hilt ViewModel + RoomDataRepository + Entity/Dao 骨架。" +
-                "需自行：Entity 加入 @Database、ksp room-processor、Hilt 提供 Dao"
+            "生成可读写本地数据库的 Fragment 骨架：页面、ViewModel、RoomDataRepository，以及 Entity / Dao。" +
+                "生成后请把 Entity 加入现有 @Database，配置 ksp room-processor，并用 Hilt 提供 Dao。" +
+                "要把查询结果画到界面，请勾选「生成同名 UiState」。"
         minApi = 26
         category = Category.Fragment
         formFactor = FormFactor.Mobile
@@ -86,25 +87,25 @@ val roomFragmentTemplate
         thumb = { Thumb.NoThumb }
 
         val fragmentClass = stringParameter {
-            name = "Fragment Name"
+            name = "Fragment 类名"
             default = "LocalFragment"
-            help = "Fragment 类名；Feature 取自去掉 Fragment 后缀"
+            help = "Fragment 类名；去掉 Fragment 后的名字会同时用于 Entity / Dao"
             constraints = listOf(Constraint.CLASS, Constraint.NONEMPTY, Constraint.UNIQUE)
         }
         val layoutName = stringParameter {
-            name = "Layout Name"
+            name = "布局文件名"
             default = "fragment_local"
-            help = "ViewBinding 布局文件名（不含 .xml）"
+            help = "ViewBinding 布局名，不含 .xml"
             constraints = listOf(Constraint.LAYOUT, Constraint.UNIQUE, Constraint.NONEMPTY)
             suggest = { "fragment_${classToResource(fragmentClass.value.removeSuffix("Fragment"))}" }
         }
-        val language = sourceLanguageParameter()
+        val generateUiState = generateUiStateParameter()
         val packageName = defaultPackageNameParameter
         widgets(
             TextFieldWidget(fragmentClass),
             TextFieldWidget(layoutName),
             PackageNameWidget(packageName),
-            EnumWidget(language),
+            CheckBoxWidget(generateUiState),
         )
 
         recipe = { data: TemplateData ->
@@ -113,7 +114,7 @@ val roomFragmentTemplate
                 fragmentClass = fragmentClass.value,
                 layoutName = layoutName.value,
                 packageName = packageName.value,
-                language = language.value,
+                generateUiState = generateUiState.value,
             )
         }
     }

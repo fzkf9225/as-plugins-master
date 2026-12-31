@@ -15,9 +15,10 @@ import io.coderf.arklab.templates.roompaging.roomPagingActivityTemplate
 import io.coderf.arklab.templates.roompaging.roomPagingFragmentTemplate
 
 /**
- * ArkLab MVVM 模板（对齐 core-base ≥2.2 ViewBinding 双轨 + BaseViewModel 2.x + core-db）。
+ * ArkLab MVVM 模板（对齐 core-base 4.0：ViewBinding 轨 + BaseViewModel&lt;S&gt; + 可选本页 UiState）。
  *
  * 默认生成 ViewBinding 空壳页（`BaseVb*`）；需要 DataBinding 时生成后手动改基类并包 `<layout>`。
+ * 生成代码仅为 Kotlin。
  */
 class ArkLabTemplateProvider : WizardTemplateProvider() {
     override fun getTemplates(): List<Template> = listOf(

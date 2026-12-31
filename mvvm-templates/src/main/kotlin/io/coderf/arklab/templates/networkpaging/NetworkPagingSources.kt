@@ -5,7 +5,11 @@ import io.coderf.arklab.templates.common.FileHeader
 import io.coderf.arklab.templates.common.Layouts
 import io.coderf.arklab.templates.common.ModuleContext
 import io.coderf.arklab.templates.common.Naming
+import io.coderf.arklab.templates.common.ScreenStateSpec
 import io.coderf.arklab.templates.common.registerActivity
+import io.coderf.arklab.templates.common.renderImportsKt
+import io.coderf.arklab.templates.common.renderOverrideKt
+import io.coderf.arklab.templates.common.saveScreenUiState
 import java.io.File
 
 data class NetworkPagingNames(
@@ -29,6 +33,7 @@ fun RecipeExecutor.generateNetworkPagingStack(
     names: NetworkPagingNames,
     includeActivity: Boolean,
     activityTitle: String,
+    generateUiState: Boolean,
 ) {
     val ktHeader = FileHeader.kotlin()
     val fragmentPackage = ctx.pkg("fragment")
@@ -37,12 +42,15 @@ fun RecipeExecutor.generateNetworkPagingStack(
     val repositoryPackage = ctx.pkg("repository")
     val adapterPackage = ctx.pkg("adapter")
     val beanPackage = ctx.pkg("bean")
+    val statePackage = ctx.pkg("state")
+    val spec = ScreenStateSpec(generateUiState, names.feature, statePackage)
     val itemBinding = Naming.layoutToBindingClass(names.itemLayout)
     val activityBinding = Naming.layoutToBindingClass(names.activityLayout)
 
     listOf("fragment", "viewmodel", "repository", "adapter", "bean").forEach {
         createDirectory(ctx.dir(it))
     }
+    if (generateUiState) createDirectory(ctx.dir("state"))
     if (includeActivity) createDirectory(ctx.dir("activity"))
     createDirectory(File(ctx.resOut, "layout"))
     createDirectory(File(ctx.resOut, "navigation"))
@@ -98,7 +106,6 @@ class ${names.adapterClass} :
     ) {
         if (item == null) return
         // 示例：holder.binding.tvTitle.text = item.title
-        // 若 item 布局要用 @{} / <variable>，改为 BasePagingAdapter 并给 item XML 包 <layout>
     }
 }
 """.trimIndent() + "\n",
@@ -133,34 +140,57 @@ class ${names.repositoryClass} @Inject constructor(
         repositoryFile,
     )
 
+    val pagingStateImport =
+        if (generateUiState) {
+            "import $statePackage.${spec.uiStateClass}"
+        } else {
+            "import io.coderf.arklab.core.ui.state.EmptyUiState"
+        }
+    val pagingVmHeader =
+        if (generateUiState) {
+            """
+class ${names.viewModelClass} @Inject constructor(
+    repository: ${names.repositoryClass},
+) : NetworkFlowPagingViewModel<${names.beanClass}, ${names.queryClass}, ${spec.uiStateClass}>(
+    repository,
+    ${spec.uiStateClass}(),
+) {
+""".trimIndent()
+        } else {
+            """
+class ${names.viewModelClass} @Inject constructor(
+    repository: ${names.repositoryClass},
+) : NetworkFlowPagingViewModel<${names.beanClass}, ${names.queryClass}, EmptyUiState>(
+    repository,
+) {
+""".trimIndent()
+        }
+
     val viewModelFile = File(ctx.dir("viewmodel"), "${names.viewModelClass}.kt")
     save(
         """
 package $viewModelPackage
 
-import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.coderf.arklab.core.network.NetworkFlowPagingViewModel
 import $beanPackage.${names.beanClass}
 import $beanPackage.${names.queryClass}
 import $repositoryPackage.${names.repositoryClass}
+$pagingStateImport
 import javax.inject.Inject
 
 $ktHeader
 @HiltViewModel
-class ${names.viewModelClass} @Inject constructor(
-    application: Application,
-    repository: ${names.repositoryClass},
-) : NetworkFlowPagingViewModel<${names.beanClass}, ${names.queryClass}>(
-    application,
-    repository,
-) {
+$pagingVmHeader
 
     override fun createPagingQuery(): ${names.queryClass} = ${names.queryClass}()
 }
 """.trimIndent() + "\n",
         viewModelFile,
     )
+
+    val stateFile = File(ctx.dir("state"), "${spec.uiStateClass}.kt")
+    saveScreenUiState(stateFile, spec, ktHeader)
 
     val fragmentFile = File(ctx.dir("fragment"), "${names.fragmentClass}.kt")
     save(
@@ -176,6 +206,7 @@ import io.coderf.arklab.common.base.BaseSmartPagingFragment
 import $adapterPackage.${names.adapterClass}
 import $beanPackage.${names.beanClass}
 import $viewModelPackage.${names.viewModelClass}
+${renderImportsKt(spec, statePackage)}
 import kotlinx.coroutines.launch
 
 $ktHeader
@@ -195,6 +226,7 @@ class ${names.fragmentClass} :
             }
         }
     }
+${renderOverrideKt(spec)}
 }
 """.trimIndent() + "\n",
         fragmentFile,
@@ -263,5 +295,6 @@ class ${names.activityClass} : BaseVbActivity<EmptyViewModel, $activityBinding>(
     open(itemLayoutFile)
     open(repositoryFile)
     open(viewModelFile)
+    if (generateUiState) open(stateFile)
     open(fragmentFile)
 }
